@@ -177,7 +177,7 @@
                 <div>
                     <label class="block text-[11px] font-bold text-slate-300 mb-1">الرقم التسلسلي / السيريال *</label>
                     <div class="relative flex items-center">
-                        <input type="text" id="ws-inp-serial" dir="ltr" placeholder="001212628375" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 pl-12 rounded-xl outline-none focus:border-[#d4af37] font-mono text-sm text-center uppercase">
+                        <input type="text" id="ws-inp-serial" dir="ltr" placeholder="1012E038D433" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 pl-12 rounded-xl outline-none focus:border-[#d4af37] font-mono text-sm text-center uppercase">
                         <button type="button" id="ws-scan-icon-btn" onclick="window.toggleWsSerialScanner()" title="مسح السيريال والمعالج بالكاميرا" class="absolute left-1.5 w-9 h-9 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/40 flex items-center justify-center transition-all cursor-pointer">
                             <i class="fas fa-camera text-sm"></i>
                         </button>
@@ -325,7 +325,7 @@
         <div class="glass p-12 rounded-[3rem] shadow-2xl text-center max-w-md w-full mx-4 border-2 border-[#d4af37]/30">
             <img src="https://i.postimg.cc/tZ82fFzR/النمر.png" alt="Logo" class="w-32 h-32 mx-auto mb-6 tiger-logo">
             <h2 class="text-3xl font-black text-white mb-8 animate-gold text-center uppercase">Wadea Admin</h2>
-            <input type="password" id="passCode" placeholder="كود الدخول" class="w-full bg-black/50 border-2 border-slate-800 text-[#d4af37] text-center p-5 rounded-2xl outline-none font-black text-3xl tracking-[0.5em] search-focus transition-all">
+            <input type="password" id="passCode" autocomplete="new-password" placeholder="كود الدخول" class="w-full bg-black/50 border-2 border-slate-800 text-[#d4af37] text-center p-5 rounded-2xl outline-none font-black text-3xl tracking-[0.5em] search-focus transition-all">
             <button onclick="checkAccess()" class="w-full mt-6 bg-gradient-to-r from-[#b8860b] to-[#fde68a] text-black font-black py-5 rounded-2xl shadow-xl active:scale-95 text-xl transition-all btn-premium">فتح اللوحة</button>
         </div>
     </div>
@@ -579,6 +579,33 @@
             return fallback[0] || '';
         }
 
+        function checkExistingWsSerial(serial) {
+            const clean = normalizeWsSerial(serial);
+            if (!clean) return null;
+            return wsClients.find(u => normalizeWsSerial(u.serial || u.id) === clean) || null;
+        }
+
+        async function handleDuplicateWsSerial(existing) {
+            const now = Date.now();
+            const endMs = new Date(existing.endDate).getTime();
+            const statusText = (!isNaN(endMs) && endMs > now && existing.subStatus !== 'disabled') ? 'نشط' : 'منتهي / معطل';
+            const msg =
+                `⚠️ هذا السيريال مسجل بالفعل!\n\n` +
+                `الاسم: ${existing.clientName || '---'}\n` +
+                `الهاتف: ${existing.rawPhone || existing.phone || '---'}\n` +
+                `السيريال: ${existing.serial}\n` +
+                `المعالج: ${existing.deviceType || '---'}\n` +
+                `الحالة: ${statusText}\n` +
+                `البداية: ${formatCompactDateWs(existing.startDate)}\n` +
+                `الانتهاء: ${formatCompactDateWs(existing.endDate)}\n\n` +
+                `هل تريد فتح نافذة تجديد / إضافة مدة لهذا العميل الآن؟`;
+            const goRenew = await window.showModal('confirm', msg);
+            if (goRenew) {
+                window.closeWsClientModal();
+                window.openWsClockModal(existing.id);
+            }
+        }
+
         function stopWsScannerCamera() {
             if (wsScannerStream) { wsScannerStream.getTracks().forEach(t => t.stop()); wsScannerStream = null; }
             const panel = document.getElementById('ws-scanner-panel');
@@ -610,6 +637,7 @@
             const canvas = document.getElementById('ws-scanner-canvas');
             const status = document.getElementById('ws-scanner-status');
             if (!window.Tesseract || !video.videoWidth) return;
+
             status.textContent = 'جاري سحب السيريال والمعالج...';
             canvas.width = video.videoWidth; canvas.height = video.videoHeight;
             const ctx = canvas.getContext('2d');
@@ -621,12 +649,32 @@
                 img.data[i] = img.data[i + 1] = img.data[i + 2] = val;
             }
             ctx.putImageData(img, 0, 0);
+
             const { data } = await window.Tesseract.recognize(canvas, 'eng');
             const serial = extractReceiverSerial(data.text);
             const chip = detectReceiverChipset(data.text);
-            if (serial) document.getElementById('ws-inp-serial').value = serial;
+
+            if (!serial) {
+                status.textContent = 'لم يتضح السيريال، قرّب الكاميرا من SN Version وأعد المحاولة.';
+                return;
+            }
+
+            document.getElementById('ws-inp-serial').value = serial;
             if (chip) document.getElementById('ws-inp-device').value = chip;
-            status.textContent = serial ? `تم السحب: ${serial}${chip ? ' | ' + chip : ''}` : 'لم يتضح السيريال، قرّب الكاميرا من SN Version وأعد المحاولة.';
+
+            stopWsScannerCamera();
+
+            const existing = checkExistingWsSerial(serial);
+            if (existing) {
+                await handleDuplicateWsSerial(existing);
+                return;
+            }
+
+            window.showToast(`تم السحب: ${serial}${chip ? ' | ' + chip : ''}`);
+            const nameInput = document.getElementById('ws-inp-name');
+            const phoneInput = document.getElementById('ws-inp-phone');
+            if (!nameInput.value.trim()) nameInput.focus();
+            else if (!phoneInput.value.trim()) phoneInput.focus();
         };
 
         window.closeWsClientModal = () => { stopWsScannerCamera(); document.getElementById('ws-client-modal').classList.add('hidden'); };
@@ -665,6 +713,13 @@
             const location = document.getElementById('ws-inp-location').value.trim() || 'المالحه - المنصوره - الدقهليه';
             const durationDays = Number(document.getElementById('ws-inp-days').value) || 90;
             if (!serial) { await window.customAlert("اكتب الرقم التسلسلي / السيريال أولاً."); return; }
+
+            const existing = checkExistingWsSerial(serial);
+            if (existing) {
+                await handleDuplicateWsSerial(existing);
+                return;
+            }
+
             if (phone.length < 11) { await window.customAlert("رقم الفون ناقص أو غير صحيح."); return; }
             const now = new Date();
             const payload = {
@@ -1130,3 +1185,4 @@
     </script>
 </body>
 </html>
+```[cite: 8]
