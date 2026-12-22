@@ -168,7 +168,7 @@
             <h3 class="text-lg font-black text-[#d4af37] mb-1">
                 <i class="fas fa-satellite-dish text-2xl mb-1 block"></i>إضافة عميل — WADEA SPORT
             </h3>
-            <p class="text-xs text-slate-400 mb-4 font-bold">إدخال يدوي أو مسح السيريال والمعالج بالكاميرا</p>
+            <p class="text-xs text-slate-400 mb-4 font-bold">إدخال يدوي أو مسح تلقائي بالكاميرا</p>
             <div class="space-y-3 text-right mb-5">
                 <div>
                     <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم العميل *</label>
@@ -186,8 +186,8 @@
                         <video id="ws-scanner-video" autoplay playsinline class="w-full max-h-40 rounded-lg bg-black object-cover"></video>
                         <canvas id="ws-scanner-canvas" class="hidden"></canvas>
                         <div class="flex items-center justify-between gap-2">
-                            <span id="ws-scanner-status" class="text-[10px] text-slate-300 font-bold">وجّه الكاميرا على شاشة النسخة...</span>
-                            <button type="button" id="ws-scanner-capture" onclick="window.captureWsSerialNow()" class="bg-amber-500 hover:bg-amber-400 text-black px-3 py-1 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">
+                            <span id="ws-scanner-status" class="text-[10px] text-slate-300 font-bold">وجّه الكاميرا — سيتم السحب تلقائياً...</span>
+                            <button type="button" id="ws-scanner-capture" onclick="window.captureWsSerialNow(false)" class="bg-amber-500 hover:bg-amber-400 text-black px-3 py-1 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">
                                 سحب الآن
                             </button>
                         </div>
@@ -382,6 +382,7 @@
                     </div>
                     <div class="flex gap-2 items-center">
                         <button type="button" onclick="window.openWsClientModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-xl font-black text-[11px] flex items-center gap-1.5 cursor-pointer"><i class="fas fa-plus"></i> إضافة عميل</button>
+                        <button type="button" onclick="location.reload()" title="تحديث البيانات" class="p-2 bg-slate-800 text-sky-400 rounded-xl border border-slate-700 hover:bg-sky-500 hover:text-white transition-all flex items-center justify-center w-9 h-9 cursor-pointer"><i class="fas fa-sync-alt text-xs"></i></button>
                     </div>
                 </div>
             </header>
@@ -445,6 +446,8 @@
         let activeClockClientId = null;
         let selectedClockDays = 90;
         let wsScannerStream = null;
+        let wsAutoScanTimer = null;
+        let wsIsScanningFrame = false;
 
         const arabicMonths = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
@@ -538,7 +541,10 @@
                 try {
                     if (oldId && String(oldId) !== String(item.id)) await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', oldId));
                     await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id), item, { merge: true });
-                } catch (e) {}
+                } catch (e) {
+                    window.showToast("خطأ مزامنة Firebase: تم الحفظ محلياً فقط!", true);
+                    console.error("Firebase Sync Error:", e);
+                }
             }
         }
 
@@ -607,6 +613,8 @@
         }
 
         function stopWsScannerCamera() {
+            if (wsAutoScanTimer) { clearInterval(wsAutoScanTimer); wsAutoScanTimer = null; }
+            wsIsScanningFrame = false;
             if (wsScannerStream) { wsScannerStream.getTracks().forEach(t => t.stop()); wsScannerStream = null; }
             const panel = document.getElementById('ws-scanner-panel');
             const btn = document.getElementById('ws-scan-icon-btn');
@@ -625,56 +633,67 @@
                 video.srcObject = wsScannerStream;
                 panel.classList.remove('hidden');
                 btn.innerHTML = '<i class="fas fa-xmark text-sm"></i>';
-                status.textContent = 'الكاميرا جاهزة — اضغط سحب الآن.';
+                status.textContent = 'وجّه الكاميرا على السيريال — سيتم السحب تلقائياً...';
+                wsAutoScanTimer = setInterval(() => {
+                    if (!wsIsScanningFrame && video.videoWidth > 0) window.captureWsSerialNow(true);
+                }, 1200);
             } catch (e) {
                 panel.classList.remove('hidden');
                 status.textContent = 'تعذر فتح الكاميرا أو تم رفض الإذن.';
             }
         };
 
-        window.captureWsSerialNow = async () => {
+        window.captureWsSerialNow = async (isAuto = false) => {
             const video = document.getElementById('ws-scanner-video');
             const canvas = document.getElementById('ws-scanner-canvas');
             const status = document.getElementById('ws-scanner-status');
-            if (!window.Tesseract || !video.videoWidth) return;
+            if (!window.Tesseract || !video.videoWidth || wsIsScanningFrame) return;
 
-            status.textContent = 'جاري سحب السيريال والمعالج...';
-            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0);
-            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            for (let i = 0; i < img.data.length; i += 4) {
-                const avg = (img.data[i] + img.data[i + 1] + img.data[i + 2]) / 3;
-                const val = avg > 135 ? 255 : 0;
-                img.data[i] = img.data[i + 1] = img.data[i + 2] = val;
+            wsIsScanningFrame = true;
+            if (!isAuto) status.textContent = 'جاري سحب السيريال والمعالج...';
+
+            try {
+                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0);
+                const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < img.data.length; i += 4) {
+                    const avg = (img.data[i] + img.data[i + 1] + img.data[i + 2]) / 3;
+                    const val = avg > 135 ? 255 : 0;
+                    img.data[i] = img.data[i + 1] = img.data[i + 2] = val;
+                }
+                ctx.putImageData(img, 0, 0);
+
+                const { data } = await window.Tesseract.recognize(canvas, 'eng');
+                const serial = extractReceiverSerial(data.text);
+                const chip = detectReceiverChipset(data.text);
+
+                if (!serial) {
+                    if (!isAuto) status.textContent = 'لم يتضح السيريال، قرّب الكاميرا وأعد المحاولة.';
+                    wsIsScanningFrame = false;
+                    return;
+                }
+
+                stopWsScannerCamera();
+
+                const existing = checkExistingWsSerial(serial);
+                if (existing) {
+                    document.getElementById('ws-inp-serial').value = '';
+                    await handleDuplicateWsSerial(existing);
+                    return;
+                }
+
+                document.getElementById('ws-inp-serial').value = serial;
+                if (chip) document.getElementById('ws-inp-device').value = chip;
+                window.showToast(`تم السحب تلقائياً: ${serial}${chip ? ' | ' + chip : ''}`);
+
+                const nameInput = document.getElementById('ws-inp-name');
+                const phoneInput = document.getElementById('ws-inp-phone');
+                if (!nameInput.value.trim()) nameInput.focus();
+                else if (!phoneInput.value.trim()) phoneInput.focus();
+            } catch (e) {
+                wsIsScanningFrame = false;
             }
-            ctx.putImageData(img, 0, 0);
-
-            const { data } = await window.Tesseract.recognize(canvas, 'eng');
-            const serial = extractReceiverSerial(data.text);
-            const chip = detectReceiverChipset(data.text);
-
-            if (!serial) {
-                status.textContent = 'لم يتضح السيريال، قرّب الكاميرا من SN Version وأعد المحاولة.';
-                return;
-            }
-
-            document.getElementById('ws-inp-serial').value = serial;
-            if (chip) document.getElementById('ws-inp-device').value = chip;
-
-            stopWsScannerCamera();
-
-            const existing = checkExistingWsSerial(serial);
-            if (existing) {
-                await handleDuplicateWsSerial(existing);
-                return;
-            }
-
-            window.showToast(`تم السحب: ${serial}${chip ? ' | ' + chip : ''}`);
-            const nameInput = document.getElementById('ws-inp-name');
-            const phoneInput = document.getElementById('ws-inp-phone');
-            if (!nameInput.value.trim()) nameInput.focus();
-            else if (!phoneInput.value.trim()) phoneInput.focus();
         };
 
         window.closeWsClientModal = () => { stopWsScannerCamera(); document.getElementById('ws-client-modal').classList.add('hidden'); };
@@ -715,10 +734,7 @@
             if (!serial) { await window.customAlert("اكتب الرقم التسلسلي / السيريال أولاً."); return; }
 
             const existing = checkExistingWsSerial(serial);
-            if (existing) {
-                await handleDuplicateWsSerial(existing);
-                return;
-            }
+            if (existing) { await handleDuplicateWsSerial(existing); return; }
 
             if (phone.length < 11) { await window.customAlert("رقم الفون ناقص أو غير صحيح."); return; }
             const now = new Date();
@@ -789,7 +805,7 @@
             const ok = await window.showModal('confirm', `حذف اشتراك (${item.clientName}) نهائياً؟`); if (!ok) return;
             const list = readWsLocal().filter(u => String(u.id) !== String(item.id));
             writeWsLocal(list); mergeWsClients(list);
-            if (db) { try { await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id)); } catch (e) {} }
+            if (db) { try { await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id)); } catch (e) { window.showToast("خطأ حذف من السحابة!", true); } }
             document.getElementById('ws-gear-modal').classList.add('hidden');
             window.showToast("تم حذف العميل");
         };
@@ -939,7 +955,12 @@
             catch (e) { window.customAlert("⚠️ حساب الإدارة (system@wadea.com) غير موجود أو الباسورد خطأ!"); }
         }
 
-        function listenWsCloud() { onSnapshot(collection(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs'), (snap) => mergeWsClients(snap.docs.map(d => ({ id: d.id, ...d.data() })))); }
+        function listenWsCloud() {
+            onSnapshot(collection(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs'),
+                (snap) => mergeWsClients(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+                (err) => { window.showToast("خطأ في جلب بيانات السحابة!", true); console.error(err); }
+            );
+        }
 
         window.scanAlertsSilent = () => {
             const now = Date.now(); pendingAlertsGlobal = [];
@@ -1185,4 +1206,3 @@
     </script>
 </body>
 </html>
-```[cite: 8]
