@@ -425,14 +425,36 @@
             } catch (e) { panel.classList.remove('hidden'); status.textContent = 'تعذر فتح الكاميرا أو تم رفض الإذن.'; }
         };
         window.captureWsSerialNow = async () => {
-            const video = document.getElementById('ws-scanner-video'), canvas = document.getElementById('ws-scanner-canvas'), status = document.getElementById('ws-scanner-status');
+            const video = document.getElementById('ws-scanner-video'),
+                  canvas = document.getElementById('ws-scanner-canvas'),
+                  status = document.getElementById('ws-scanner-status');
             if (!window.Tesseract || !video.videoWidth) return;
-            status.textContent = 'جاري السحب...'; canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+
+            status.textContent = 'جاري السحب...';
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
             canvas.getContext('2d').drawImage(video, 0, 0);
+
             const { data } = await window.Tesseract.recognize(canvas, 'eng');
-            const m = String(data.text || '').toUpperCase().match(/\b[0-9A-F]{10,16}\b/);
-            if (m) { document.getElementById('ws-inp-serial').value = m[0]; status.textContent = `تم السحب: ${m[0]}`; }
-            else status.textContent = 'لم يتضح السيريال، قرّب الكاميرا.';
+            const rawText = String(data.text || '').toUpperCase();
+
+            // استخراج أي كلمة مكونة من 12 خانة بالظبط (أرقام وحروف A-F)
+            const matches = rawText.match(/\b[0-9A-F]{12}\b/g) || [];
+
+            // استبعاد أي رقم شكله تاريخ نسخة (يبدأ بـ 201x أو 202x أو 203x)
+            const filtered = matches.filter(item => !/^20[1-3]\d/.test(item));
+
+            // أولوية للسيريال اللي فيه حروف وأرقام مع بعض (زي 1012E038D433)
+            const bestMatch = filtered.find(item => /[A-F]/.test(item) && /\d/.test(item))
+                           || filtered[0]
+                           || null;
+
+            if (bestMatch) {
+                document.getElementById('ws-inp-serial').value = bestMatch;
+                status.textContent = `تم السحب: ${bestMatch}`;
+            } else {
+                status.textContent = 'لم يتم العثور على سيريال من 12 خانة، قرّب الكاميرا.';
+            }
         };
         window.closeWsClientModal = () => { stopWsScannerCamera(); document.getElementById('ws-client-modal').classList.add('hidden'); };
 
@@ -612,3 +634,6 @@
     </script>
 </body>
 </html>
+```[cite: 16]
+
+انسخه كله، وافتح `index.html` على مستودعك `[https://github.com/abowade3/WADEA](https://github.com/abowade3/WADEA)`، اضغط أيقونة القلم (`Edit this file`)، امسح القديم بالكامل (`Ctrl+A` ثم `Delete`)، الصق الكود الجديد (`Ctrl+V`)، واضغط **Commit changes** مرتين. بعد دقيقة اعمل Refresh على الموبايل وجرب الكاميرا.
