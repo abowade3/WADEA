@@ -103,7 +103,7 @@
             <div class="space-y-3 text-right mb-5">
                 <input type="text" id="ws-inp-name" placeholder="اسم العميل *" class="w-full bg-black/50 border border-slate-700 text-white p-2.5 rounded-xl outline-none text-sm font-bold">
                 <div class="relative flex items-center">
-                    <input type="text" id="ws-inp-serial" dir="ltr" placeholder="1012E038D433" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 pl-12 rounded-xl outline-none font-mono text-sm text-center uppercase">
+                    <input type="text" id="ws-inp-serial" dir="ltr" placeholder="001212628375" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 pl-12 rounded-xl outline-none font-mono text-sm text-center uppercase">
                     <button type="button" id="ws-scan-icon-btn" onclick="window.toggleWsSerialScanner()" class="absolute left-1.5 w-9 h-9 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-center"><i class="fas fa-camera text-sm"></i></button>
                 </div>
                 <div id="ws-scanner-panel" class="hidden mt-2 bg-black/60 border border-sky-500/30 rounded-xl p-2.5 space-y-2">
@@ -438,22 +438,26 @@
             const { data } = await window.Tesseract.recognize(canvas, 'eng');
             const rawText = String(data.text || '').toUpperCase();
 
-            // استخراج أي كلمة مكونة من 12 خانة بالظبط (أرقام وحروف A-F)
-            const matches = rawText.match(/\b[0-9A-F]{12}\b/g) || [];
+            // 1. نبحث أولاً عن 12 خانة موجودة بعد كلمة SN أو VERSION مباشرة
+            const snMatch = rawText.match(/(?:SN|VERSION)\s*[:\-]?\s*([0-9A-F]{12})\b/);
+            let bestMatch = snMatch ? snMatch[1] : null;
 
-            // استبعاد أي رقم شكله تاريخ نسخة (يبدأ بـ 201x أو 202x أو 203x)
-            const filtered = matches.filter(item => !/^20[1-3]\d/.test(item));
-
-            // أولوية للسيريال اللي فيه حروف وأرقام مع بعض (زي 1012E038D433)
-            const bestMatch = filtered.find(item => /[A-F]/.test(item) && /\d/.test(item))
-                           || filtered[0]
-                           || null;
+            // 2. لو مالقاش كلمة SN واضحة، نطلع كل الـ 12 خانة ونستبعد الواي فاي والتاريخ
+            if (!bestMatch) {
+                const matches = rawText.match(/\b[0-9A-F]{12}\b/g) || [];
+                const filtered = matches.filter(item => {
+                    if (/^20[1-3]\d/.test(item)) return false; // استبعاد التاريخ
+                    if (item === '00112233FF00') return false; // استبعاد سيريال الواي فاي الافتراضي
+                    return true;
+                });
+                bestMatch = filtered[0] || null;
+            }
 
             if (bestMatch) {
                 document.getElementById('ws-inp-serial').value = bestMatch;
                 status.textContent = `تم السحب: ${bestMatch}`;
             } else {
-                status.textContent = 'لم يتم العثور على سيريال من 12 خانة، قرّب الكاميرا.';
+                status.textContent = 'لم يتم العثور على سيريال، قرّب الكاميرا من SN Version.';
             }
         };
         window.closeWsClientModal = () => { stopWsScannerCamera(); document.getElementById('ws-client-modal').classList.add('hidden'); };
@@ -634,6 +638,3 @@
     </script>
 </body>
 </html>
-```[cite: 16]
-
-انسخه كله، وافتح `index.html` على مستودعك `[https://github.com/abowade3/WADEA](https://github.com/abowade3/WADEA)`، اضغط أيقونة القلم (`Edit this file`)، امسح القديم بالكامل (`Ctrl+A` ثم `Delete`)، الصق الكود الجديد (`Ctrl+V`)، واضغط **Commit changes** مرتين. بعد دقيقة اعمل Refresh على الموبايل وجرب الكاميرا.
