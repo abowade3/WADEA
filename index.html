@@ -125,7 +125,7 @@
         </div>
     </div>
 
-    <div id="custom-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+    <div id="custom-modal" style="z-index: 200000;" class="hidden fixed inset-0 bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
         <div class="bg-[#0f172a] p-6 rounded-3xl shadow-2xl max-w-sm w-full text-center border border-slate-700">
             <h3 id="modal-msg" class="text-base font-bold text-white mb-5 whitespace-pre-wrap leading-relaxed"></h3>
             <input type="text" id="modal-input" class="hidden w-full bg-black/60 border border-slate-600 text-[#d4af37] p-3 rounded-xl mb-5 outline-none focus:border-[#d4af37] text-center font-bold text-sm" />
@@ -634,9 +634,7 @@
         }
 
         function extractReceiverSerial(rawText) {
-            const upper = String(rawText || '').toUpperCase().replace(/[^A-Z0-9:\/\-
-
- ]/g, ' ');
+            const upper = String(rawText || '').toUpperCase().replace(/[^A-Z0-9:.\/\-\s]/g, ' ');
             const noisyMac = new Set(['00112233FF00', '000000000000', 'FFFFFFFFFFFF']);
             const fix = (t) => String(t || '').toUpperCase().trim().replace(/[^A-Z0-9]/g, '');
 
@@ -969,7 +967,10 @@
         };
         window.wsDeleteClient = async () => {
             const item = wsClients.find(u => String(u.id) === activeGearClientId); if (!item) return;
-            const ok = await window.showModal('confirm', `حذف اشتراك (${item.clientName}) نهائياً؟`); if (!ok) return;
+            const gearModal = document.getElementById('ws-gear-modal');
+            if (gearModal) gearModal.classList.add('hidden');
+            const ok = await window.showModal('confirm', `حذف اشتراك (${item.clientName}) نهائياً؟`);
+            if (!ok) { if (gearModal) gearModal.classList.remove('hidden'); return; }
             const list = readWsLocal().filter(u => String(u.id) !== String(item.id));
             writeWsLocal(list); mergeWsClients(list);
             if (db) { try { await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id)); } catch (e) { window.showToast("خطأ حذف من السحابة!", true); } }
