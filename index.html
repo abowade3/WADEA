@@ -456,6 +456,7 @@
 
         const WS_STORAGE_KEY = 'wadea_sport_subs_data_v1';
         let wsClients = [];
+        let wsCloudLoaded = false;
         let activeMainTab = 'main';
         let activeGearClientId = null;
         let activeClockClientId = null;
@@ -501,8 +502,7 @@
             const phone = normalizeWsPhone(item.rawPhone || item.phone || '');
             return !phone ? '#' : `https://wa.me/${phone}?text=${encodeURIComponent(buildWsWaText(item, mode))}`;
         }
-        function readWsLocal() { try { const p = JSON.parse(localStorage.getItem(WS_STORAGE_KEY) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; } }
-        function writeWsLocal(list) { try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(list)); } catch (e) {} }
+        function clearWsLocal() { try { localStorage.removeItem(WS_STORAGE_KEY); } catch (e) {} }
 
         function buildWsWaText(item, mode = 'welcome') {
             const name = item.clientName || 'عميلنا العزيز';
@@ -534,38 +534,34 @@
             document.getElementById('wsCardExpired').innerText = expired;
         }
 
-        function mergeWsClients(incoming) {
+        function applyWsCloudSnapshot(incoming) {
+            wsCloudLoaded = true;
+            clearWsLocal();
             const map = new Map();
-            readWsLocal().forEach(x => { if (x && x.id) map.set(String(x.id), x); });
             (incoming || []).forEach(x => {
-                if (x && x.id) {
-                    const prev = map.get(String(x.id));
-                    if (!prev || new Date(x.updatedAt || 0) >= new Date(prev.updatedAt || 0)) map.set(String(x.id), x);
-                }
+                if (x && x.id) map.set(String(x.id), x);
             });
             wsClients = Array.from(map.values()).sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
-            writeWsLocal(wsClients);
             refreshWsCards();
             if (activeMainTab === 'sport') window.renderWsClients();
         }
 
         async function persistWsItem(item, oldId = '') {
-            let list = readWsLocal().filter(u => String(u.id) !== String(item.id));
-            if (oldId && String(oldId) !== String(item.id)) list = list.filter(u => String(u.id) !== String(oldId));
-            list.unshift(item);
-            writeWsLocal(list);
-            mergeWsClients(list);
-            if (db) {
-                try {
-                    if (oldId && String(oldId) !== String(item.id)) await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', oldId));
-                    await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id), item, { merge: true });
-                    document.getElementById('wsCloudStatusText').textContent = 'متصل بالسحابة (Firestore) ✅';
-                } catch (e) {
-                    const code = e && e.code ? e.code : 'unknown';
-                    document.getElementById('wsCloudStatusText').textContent = `محلي فقط (${code}) — راجع Firestore Rules`;
-                    window.showToast(`تعذر الحفظ السحابي (${code}) — تم الحفظ على الجهاز فقط`, true);
-                    console.error("Firebase Sync Error:", e);
+            if (!db) {
+                window.showToast("لا يوجد اتصال بقاعدة البيانات السحابية", true);
+                return;
+            }
+            try {
+                if (oldId && String(oldId) !== String(item.id)) {
+                    await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', oldId));
                 }
+                await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id), item, { merge: true });
+                document.getElementById('wsCloudStatusText').textContent = 'متصل بالسحابة (Firestore) ✅';
+            } catch (e) {
+                const code = e && e.code ? e.code : 'unknown';
+                document.getElementById('wsCloudStatusText').textContent = `خطأ حفظ (${code}) — راجع Firestore Rules`;
+                window.showToast(`تعذر الحفظ السحابي (${code})`, true);
+                console.error("Firebase Sync Error:", e);
             }
         }
 
@@ -584,10 +580,10 @@
                 const text = await file.text();
                 const parsed = JSON.parse(text);
                 if (!Array.isArray(parsed)) { window.showToast("ملف JSON غير صالح", true); return; }
-                mergeWsClients(parsed);
+                if (!db) { window.showToast("لا يوجد اتصال بالسحابة للاستيراد", true); return; }
                 for (const item of parsed) {
-                    if (db && item && item.id) {
-                        try { await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', String(item.id)), item, { merge: true }); } catch (e) {}
+                    if (item && item.id) {
+                        await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', String(item.id)), item, { merge: true });
                     }
                 }
                 window.showToast(`تم استيراد ${parsed.length} عميل ✅`);
@@ -971,11 +967,16 @@
             if (gearModal) gearModal.classList.add('hidden');
             const ok = await window.showModal('confirm', `حذف اشتراك (${item.clientName}) نهائياً؟`);
             if (!ok) { if (gearModal) gearModal.classList.remove('hidden'); return; }
-            const list = readWsLocal().filter(u => String(u.id) !== String(item.id));
-            writeWsLocal(list); mergeWsClients(list);
-            if (db) { try { await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id)); } catch (e) { window.showToast("خطأ حذف من السحابة!", true); } }
-            document.getElementById('ws-gear-modal').classList.add('hidden');
-            window.showToast("تم حذف العميل");
+            if (!db) { window.showToast("لا يوجد اتصال بالسحابة للحذف", true); return; }
+            try {
+                await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id));
+                clearWsLocal();
+                document.getElementById('ws-gear-modal').classList.add('hidden');
+                window.showToast("تم حذف العميل نهائياً من السحابة ✅");
+            } catch (e) {
+                const code = e && e.code ? e.code : 'unknown';
+                window.showToast(`خطأ حذف من السحابة (${code})!`, true);
+            }
         };
 
         window.wsSelectPlan = (days, price) => {
@@ -1112,7 +1113,7 @@
             if (document.getElementById('passCode').value === "753") {
                 document.getElementById('lockScreen').style.display = 'none';
                 document.getElementById('app-container').style.display = 'block';
-                mergeWsClients(readWsLocal()); await startApp();
+                clearWsLocal(); await startApp();
             } else { await window.customAlert("كود الدخول خطأ!"); document.getElementById('passCode').value = ""; document.getElementById('passCode').focus(); }
         };
 
@@ -1127,7 +1128,7 @@
             onSnapshot(collection(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs'),
                 (snap) => {
                     document.getElementById('wsCloudStatusText').textContent = 'متصل بالسحابة (Firestore) ✅';
-                    mergeWsClients(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+                    applyWsCloudSnapshot(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                 },
                 (err) => {
                     const code = err && err.code ? err.code : 'unknown';
