@@ -425,16 +425,30 @@
         <main class="max-w-[1600px] mx-auto mt-4 px-4 md:px-8 table-scroll pb-40">
             <div id="mainAdminSection" class="flex flex-col gap-3 overflow-visible-container"><div class="flex flex-col gap-3 overflow-visible-container" id="usersList"></div></div>
             <div id="wadeaSportSection" style="display: none;" class="space-y-5 overflow-visible-container">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="ws-card ws-card-aqua text-center"><div class="p-4 text-white"><h3 id="wsCardActive" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي العملاء</p><div class="text-[11px] opacity-85 mt-0.5">العملاء النشطين</div></div><div onclick="window.setWsQuickFilter('active')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
-                    <div class="ws-card ws-card-green text-center"><div class="p-4 text-white"><h3 id="wsCardToday" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد اليوم</p><div class="text-[11px] opacity-85 mt-0.5">آخر 24 ساعة</div></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
-                    <div class="ws-card ws-card-yellow text-center"><div class="p-4 text-white"><h3 id="wsCardWeek" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد هذا الأسبوع</p><div class="text-[11px] opacity-85 mt-0.5">آخر 7 أيام</div></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
-                    <div class="ws-card ws-card-red text-center"><div class="p-4 text-white"><h3 id="wsCardMonth" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد هذا الشهر</p><div class="text-[11px] opacity-85 mt-0.5">آخر 30 يوم</div></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                <div id="wsCardsDashboard" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="ws-card ws-card-aqua text-center"><div class="p-4 text-white"><h3 id="wsCardActive" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي العملاء</p><div class="text-[11px] opacity-85 mt-0.5">العملاء النشطين</div></div><div onclick="window.openWsDetailView('active', 'إجمالي العملاء (النشطين)')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                        <div class="ws-card ws-card-green text-center"><div class="p-4 text-white"><h3 id="wsCardToday" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد اليوم</p><div class="text-[11px] opacity-85 mt-0.5">آخر 24 ساعة</div></div><div onclick="window.openWsDetailView('new_today', 'جديد اليوم (آخر 24 ساعة)')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                        <div class="ws-card ws-card-yellow text-center"><div class="p-4 text-white"><h3 id="wsCardWeek" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد هذا الأسبوع</p><div class="text-[11px] opacity-85 mt-0.5">آخر 7 أيام</div></div><div onclick="window.openWsDetailView('new_week', 'جديد هذا الأسبوع (آخر 7 أيام)')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                        <div class="ws-card ws-card-red text-center"><div class="p-4 text-white"><h3 id="wsCardMonth" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد هذا الشهر</p><div class="text-[11px] opacity-85 mt-0.5">آخر 30 يوم</div></div><div onclick="window.openWsDetailView('new_month', 'جديد هذا الشهر (آخر 30 يوم)')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="ws-card ws-card-aqua text-center"><div class="p-4 text-white"><h3 id="wsCardAll" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي عملاء WADEA SPORT</p><div class="text-[11px] opacity-85 mt-0.5">كل الاشتراكات المسجلة</div></div><div onclick="window.openWsDetailView('all', 'إجمالي عملاء WADEA SPORT')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                        <div class="ws-card ws-card-yellow text-center"><div class="p-4 text-white"><h3 id="wsCardExpWeek" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">ينتهي هذا الأسبوع</p><div class="text-[11px] opacity-85 mt-0.5">خلال 7 أيام القادمة</div></div><div onclick="window.openWsDetailView('week', 'ينتهي هذا الأسبوع')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                        <div class="ws-card ws-card-red text-center"><div class="p-4 text-white"><h3 id="wsCardExpired" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي العملاء المنتهية</p><div class="text-[11px] opacity-85 mt-0.5">بحاجة لتجديد</div></div><div onclick="window.openWsDetailView('expired', 'إجمالي العملاء المنتهية')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="ws-card ws-card-aqua text-center"><div class="p-4 text-white"><h3 id="wsCardAll" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي عملاء WADEA SPORT</p><div class="text-[11px] opacity-85 mt-0.5">كل الاشتراكات المسجلة</div></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
-                    <div class="ws-card ws-card-yellow text-center"><div class="p-4 text-white"><h3 id="wsCardExpWeek" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">ينتهي هذا الأسبوع</p><div class="text-[11px] opacity-85 mt-0.5">خلال 7 أيام القادمة</div></div><div onclick="window.setWsQuickFilter('week')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
-                    <div class="ws-card ws-card-red text-center"><div class="p-4 text-white"><h3 id="wsCardExpired" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي العملاء المنتهية</p><div class="text-[11px] opacity-85 mt-0.5">بحاجة لتجديد</div></div><div onclick="window.setWsQuickFilter('expired')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                <div id="wsDetailBanner" style="display: none;" class="glass px-5 py-3.5 rounded-2xl border border-sky-500/30 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="window.backToWsCards()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/40 px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
+                            <i class="fas fa-arrow-right"></i> رجوع للوحة الكروت
+                        </button>
+                        <div>
+                            <h3 id="wsDetailTitleText" class="text-sm font-black text-white">تفاصيل العملاء</h3>
+                            <p id="wsDetailCountText" class="text-[11px] text-slate-400 font-bold">العدد: 0</p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-emerald-400 font-bold">عرض مباشر من WADEA SPORT</span>
                 </div>
                 <div id="wsClientsContainer" class="overflow-visible-container"></div>
             </div>
@@ -458,6 +472,9 @@
         let wsClients = [];
         let wsCloudLoaded = false;
         let activeMainTab = 'main';
+        let wsDetailView = false;
+        let wsDetailMode = 'all';
+        let wsDetailTitle = '';
         let activeGearClientId = null;
         let activeClockClientId = null;
         let selectedClockDays = 90;
@@ -868,10 +885,34 @@
             document.getElementById('wadeaSportBar').style.display = isMain ? 'none' : 'block';
             document.getElementById('mainAdminSection').style.display = isMain ? 'flex' : 'none';
             document.getElementById('wadeaSportSection').style.display = isMain ? 'none' : 'block';
-            if (!isMain) { refreshWsCards(); window.renderWsClients(); }
+            if (!isMain) { wsDetailView = false; const dash = document.getElementById('wsCardsDashboard'); const banner = document.getElementById('wsDetailBanner'); if (dash) dash.style.display = 'block'; if (banner) banner.style.display = 'none'; refreshWsCards(); window.renderWsClients(); }
         };
 
-        window.setWsQuickFilter = (statusVal) => { document.getElementById('wsStatusFilter').value = statusVal; window.renderWsClients(); };
+        window.openWsDetailView = (mode, title) => {
+            wsDetailView = true;
+            wsDetailMode = mode || 'all';
+            wsDetailTitle = title || 'تفاصيل العملاء';
+            const sel = document.getElementById('wsStatusFilter');
+            if (['all', 'active', 'week', 'expired'].includes(wsDetailMode) && sel) sel.value = wsDetailMode;
+            const dash = document.getElementById('wsCardsDashboard');
+            const banner = document.getElementById('wsDetailBanner');
+            if (dash) dash.style.display = 'none';
+            if (banner) banner.style.display = 'flex';
+            const titleEl = document.getElementById('wsDetailTitleText');
+            if (titleEl) titleEl.innerText = wsDetailTitle;
+            window.renderWsClients();
+        };
+        window.backToWsCards = () => {
+            wsDetailView = false;
+            const dash = document.getElementById('wsCardsDashboard');
+            const banner = document.getElementById('wsDetailBanner');
+            if (dash) dash.style.display = 'block';
+            if (banner) banner.style.display = 'none';
+            const sel = document.getElementById('wsStatusFilter');
+            if (sel) sel.value = 'all';
+            window.renderWsClients();
+        };
+        window.setWsQuickFilter = (statusVal) => { window.openWsDetailView(statusVal, 'تفاصيل العملاء'); };
 
         window.openWsClientModal = () => {
             document.getElementById('ws-inp-name').value = '';
@@ -1018,20 +1059,27 @@
             const col = document.getElementById('wsSearchCol').value;
             const statusFilter = document.getElementById('wsStatusFilter').value;
             const container = document.getElementById('wsClientsContainer');
-            const now = Date.now(), weekMs = 7 * 86400000;
+            const now = Date.now(), dayMs = 86400000, weekMs = 7 * dayMs, monthMs = 30 * dayMs;
+            const effectiveMode = wsDetailView ? wsDetailMode : statusFilter;
             const filtered = wsClients.filter(item => {
                 const endMs = new Date(item.endDate).getTime();
+                const createdMs = new Date(item.createdAt || item.updatedAt || 0).getTime();
                 const isExpired = isNaN(endMs) || endMs <= now || item.subStatus === 'disabled';
                 const isWeek = !isExpired && (endMs - now) <= weekMs;
-                if (statusFilter === 'active' && isExpired) return false;
-                if (statusFilter === 'week' && !isWeek) return false;
-                if (statusFilter === 'expired' && !isExpired) return false;
+                if (effectiveMode === 'active' && isExpired) return false;
+                if (effectiveMode === 'week' && !isWeek) return false;
+                if (effectiveMode === 'expired' && !isExpired) return false;
+                if (effectiveMode === 'new_today' && (isNaN(createdMs) || (now - createdMs) > dayMs)) return false;
+                if (effectiveMode === 'new_week' && (isNaN(createdMs) || (now - createdMs) > weekMs)) return false;
+                if (effectiveMode === 'new_month' && (isNaN(createdMs) || (now - createdMs) > monthMs)) return false;
                 if (!q) return true;
                 if (col === 'sn') return String(item.serial || '').toLowerCase().includes(q);
                 if (col === 'name') return String(item.clientName || '').toLowerCase().includes(q);
                 if (col === 'phone') return `${item.phone || ''} ${item.rawPhone || ''}`.toLowerCase().includes(q);
                 return `${item.clientName || ''} ${item.serial || ''} ${item.phone || ''} ${item.rawPhone || ''} ${item.location || ''}`.toLowerCase().includes(q);
             });
+            const countEl = document.getElementById('wsDetailCountText');
+            if (countEl) countEl.innerText = `عدد العملاء: ${filtered.length}`;
             if (!filtered.length) { container.innerHTML = `<div class="glass p-8 rounded-2xl text-center text-slate-400 font-bold text-sm">لا يوجد عملاء مطابقون في WADEA SPORT حالياً.</div>`; return; }
             const rowsHtml = filtered.map(item => {
                 const endMs = new Date(item.endDate).getTime();
