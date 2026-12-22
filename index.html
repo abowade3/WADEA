@@ -178,14 +178,14 @@
                     <label class="block text-[11px] font-bold text-slate-300 mb-1">الرقم التسلسلي / السيريال *</label>
                     <div class="relative flex items-center">
                         <input type="text" id="ws-inp-serial" dir="ltr" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="اكتب أو امسح السيريال" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 pl-12 rounded-xl outline-none focus:border-[#d4af37] font-mono text-sm text-center uppercase">
-                        <button type="button" id="ws-scan-icon-btn" onclick="window.toggleWsSerialScanner(event)" title="مسح السيريال والمعالج بالكاميرا" class="absolute left-1.5 w-9 h-9 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/40 flex items-center justify-center transition-all cursor-pointer z-10">
+                        <button type="button" id="ws-scan-icon-btn" onclick="window.toggleWsSerialScanner()" title="مسح السيريال والمعالج بالكاميرا" class="absolute left-1.5 w-9 h-9 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/40 flex items-center justify-center transition-all cursor-pointer">
                             <i class="fas fa-camera text-sm"></i>
                         </button>
                     </div>
                     <div id="ws-scanner-panel" style="display:none;" class="mt-2 bg-black/85 border border-sky-500/40 rounded-xl p-2.5 space-y-2">
                         <div class="relative overflow-hidden rounded-lg bg-black">
                             <video id="ws-scanner-video" autoplay playsinline muted class="w-full h-64 sm:h-72 rounded-lg bg-black object-cover"></video>
-                            <div class="pointer-events-none absolute inset-x-[6%] inset-y-[28%] border-2 border-emerald-400 rounded-lg shadow-[0_0_0_999px_rgba(0,0,0,0.52)] overflow-hidden">
+                            <div class="pointer-events-none absolute inset-x-[6%] inset-y-[26%] border-2 border-emerald-400 rounded-lg shadow-[0_0_0_999px_rgba(0,0,0,0.52)] overflow-hidden">
                                 <div class="absolute left-0 right-0 h-0.5 bg-red-500 shadow-[0_0_10px_#ef4444]" style="top:50%;"></div>
                             </div>
                         </div>
@@ -634,13 +634,14 @@
         }
 
         function extractReceiverSerial(rawText) {
-            const upper = String(rawText || '').toUpperCase().replace(/[^A-Z0-9:\/\-\n\r ]/g, ' ');
-            const noisyMac = new Set(['00112233FF00', '000000000000', 'FFFFFFFFFFFF']);
+            const upper = String(rawText || '').toUpperCase().replace(/[^A-Z0-9:\/\-
 
-            const fixCommonOcr = (tok) => String(tok || '').toUpperCase().trim().replace(/[^A-Z0-9]/g, '');
+ ]/g, ' ');
+            const noisyMac = new Set(['00112233FF00', '000000000000', 'FFFFFFFFFFFF']);
+            const fix = (t) => String(t || '').toUpperCase().trim().replace(/[^A-Z0-9]/g, '');
 
             const scoreToken = (rawTok) => {
-                const tok = fixCommonOcr(rawTok);
+                const tok = fix(rawTok);
                 if (!tok || tok.length < 8 || tok.length > 18 || noisyMac.has(tok)) return -999;
                 if (/^(?:1506TV|1506[A-Z]*|1507[A-Z]*|2507[A-Z]*|2517[A-Z]*|SENATOR|SUNPLUS|REL6|SVA2|WIFI|HW|SW|MAC|CHIP|MODEL|VERSION|SERIAL|DATE)$/.test(tok)) return -999;
                 if (/^20[1-3]\d{5,}/.test(tok)) return -50;
@@ -658,7 +659,7 @@
             const snLines = upper.match(/(?:SN|S\/N|S\s*\/\s*N|SERIAL(?:\s*NO)?|VERSION)\s*[:\-]?\s*([A-Z0-9]{8,18})/g) || [];
             for (const line of snLines) {
                 const m = line.match(/(?:SN|S\/N|S\s*\/\s*N|SERIAL(?:\s*NO)?|VERSION)\s*[:\-]?\s*([A-Z0-9]{8,18})/);
-                if (m && scoreToken(m[1]) > 0) return fixCommonOcr(m[1]);
+                if (m && scoreToken(m[1]) > 0) return fix(m[1]);
             }
 
             const lines = upper.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -666,15 +667,18 @@
                 if (/\b(?:S\/?N|SERIAL)\b/.test(lines[i])) {
                     const pool = [lines[i], lines[i + 1] || ''].join(' ').replace(/\bV\s*[:\-]?\s*[A-Z0-9]+\b/g, ' ');
                     const tokens = (pool.match(/\b[A-Z0-9]{8,18}\b/g) || [])
-                        .map(t => ({ t: fixCommonOcr(t), s: scoreToken(t) }))
+                        .map(t => ({ t: fix(t), s: scoreToken(t) }))
                         .filter(x => x.s > 0)
                         .sort((a, b) => b.s - a.s);
                     if (tokens.length) return tokens[0].t;
                 }
             }
 
+            const twoC = upper.match(/\b2C([A-Z0-9]{10,14})\b/);
+            if (twoC && scoreToken('2C' + twoC[1]) > 0) return '2C' + twoC[1];
+
             const candidates = (upper.match(/\b[A-Z0-9]{10,18}\b/g) || [])
-                .map(t => ({ t: fixCommonOcr(t), s: scoreToken(t) }))
+                .map(t => ({ t: fix(t), s: scoreToken(t) }))
                 .filter(x => x.s > 0)
                 .sort((a, b) => b.s - a.s);
             return candidates.length ? candidates[0].t : '';
@@ -721,8 +725,6 @@
         function stopWsScannerCamera() {
             if (wsAutoScanTimer) { clearInterval(wsAutoScanTimer); wsAutoScanTimer = null; }
             wsIsScanningFrame = false;
-            lastDetectedSerial = '';
-            serialConfirmCount = 0;
             wsTorchEnabled = false;
             if (wsScannerStream) { wsScannerStream.getTracks().forEach(t => t.stop()); wsScannerStream = null; }
             const panel = document.getElementById('ws-scanner-panel');
@@ -740,31 +742,16 @@
             const status = document.getElementById('ws-scanner-status');
             const btn = document.getElementById('ws-scan-icon-btn');
             const torchBtn = document.getElementById('ws-scanner-torch');
-
-            if (panel && panel.style.display !== 'none' && wsScannerStream) {
-                stopWsScannerCamera();
-                return;
-            }
-            if (panel && panel.style.display !== 'none' && !wsScannerStream) {
-                stopWsScannerCamera();
-                return;
-            }
-
-            lastDetectedSerial = '';
-            serialConfirmCount = 0;
+            if (panel && panel.style.display !== 'none') { stopWsScannerCamera(); return; }
             if (panel) panel.style.display = 'block';
             if (btn) btn.innerHTML = '<i class="fas fa-xmark text-sm"></i>';
             if (status) status.textContent = 'جاري تشغيل الكاميرا...';
-
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                if (status) status.textContent = 'الكاميرا غير متاحة هنا — استخدم زر (صورة/لقطة).';
+                if (status) status.textContent = 'الكاميرا غير متاحة — استخدم (صورة/لقطة).';
                 return;
             }
-
             try {
-                wsScannerStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' } }
-                });
+                wsScannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
                 video.srcObject = wsScannerStream;
                 await video.play().catch(() => {});
                 const track = wsScannerStream.getVideoTracks()[0];
@@ -775,11 +762,25 @@
                 if (status) status.textContent = 'وجّه السيريال على الخط الأحمر...';
                 wsAutoScanTimer = setInterval(() => {
                     if (!wsIsScanningFrame && video.videoWidth > 0) window.captureWsSerialNow(true);
-                }, 900);
+                }, 1200);
             } catch (err) {
-                if (status) status.textContent = 'الكاميرا مقفولة أو مرفوضة — اضغط (صورة/لقطة) للسحب من لقطة شاشة.';
+                if (status) status.textContent = 'الكاميرا مقفولة — اضغط (صورة/لقطة) للسحب من لقطة شاشة.';
             }
         };
+
+        async function applyScannedSerial(serial, chip) {
+            playScannerBeep();
+            stopWsScannerCamera();
+            const existing = checkExistingWsSerial(serial);
+            if (existing) {
+                document.getElementById('ws-inp-serial').value = '';
+                await handleDuplicateWsSerial(existing);
+                return;
+            }
+            document.getElementById('ws-inp-serial').value = serial;
+            if (chip) document.getElementById('ws-inp-device').value = chip;
+            window.showToast(`تم السحب: ${serial}${chip ? ' | ' + chip : ''}`);
+        }
 
         window.scanWsSerialFromFile = async (event) => {
             const file = event.target.files && event.target.files[0];
@@ -797,46 +798,24 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-                    let serial = '';
-                    let chip = '';
-
+                    let serial = '', chip = '';
                     if ('BarcodeDetector' in window) {
                         try {
-                            const detector = new BarcodeDetector();
-                            const codes = await detector.detect(canvas);
-                            if (codes && codes.length > 0 && codes[0].rawValue) {
-                                serial = normalizeWsSerial(codes[0].rawValue);
-                            }
+                            const codes = await (new BarcodeDetector()).detect(canvas);
+                            if (codes && codes[0] && codes[0].rawValue) serial = normalizeWsSerial(codes[0].rawValue);
                         } catch (e) {}
                     }
-
                     if (!serial && window.Tesseract) {
-                        const { data } = await window.Tesseract.recognize(canvas, 'eng', {
-                            tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-/ '
-                        });
+                        const { data } = await window.Tesseract.recognize(canvas, 'eng');
                         serial = extractReceiverSerial(data.text);
                         chip = detectReceiverChipset(data.text);
                     }
-
                     if (!serial) {
-                        if (status) status.textContent = 'لم يتم التعرف على السيريال في الصورة، جرّب صورة أوضح.';
+                        if (status) status.textContent = 'لم يتضح السيريال في الصورة.';
                         window.showToast('لم يتضح السيريال في الصورة', true);
                         return;
                     }
-
-                    playScannerBeep();
-                    stopWsScannerCamera();
-
-                    const existing = checkExistingWsSerial(serial);
-                    if (existing) {
-                        document.getElementById('ws-inp-serial').value = '';
-                        await handleDuplicateWsSerial(existing);
-                        return;
-                    }
-
-                    document.getElementById('ws-inp-serial').value = serial;
-                    if (chip) document.getElementById('ws-inp-device').value = chip;
-                    window.showToast(`تم السحب من الصورة: ${serial}${chip ? ' | ' + chip : ''}`);
+                    await applyScannedSerial(serial, chip);
                 };
                 img.src = url;
             } catch (e) {
@@ -850,89 +829,35 @@
             const canvas = document.getElementById('ws-scanner-canvas');
             const status = document.getElementById('ws-scanner-status');
             if (!video.videoWidth || wsIsScanningFrame) return;
-
             wsIsScanningFrame = true;
             if (!isAuto) status.textContent = 'جاري التقاط وسحب السيريال...';
-
             try {
                 const vw = video.videoWidth, vh = video.videoHeight;
-                const sx = Math.floor(vw * 0.06), sy = Math.floor(vh * 0.28);
-                const sw = Math.floor(vw * 0.88), sh = Math.floor(vh * 0.44);
-
+                const sx = Math.floor(vw * 0.06), sy = Math.floor(vh * 0.26);
+                const sw = Math.floor(vw * 0.88), sh = Math.floor(vh * 0.48);
                 canvas.width = Math.min(sw, 960);
                 canvas.height = Math.floor((sh / sw) * canvas.width);
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
-                let serial = '';
-                let chip = '';
-
+                let serial = '', chip = '';
                 if ('BarcodeDetector' in window) {
                     try {
-                        const detector = new BarcodeDetector();
-                        const codes = await detector.detect(canvas);
-                        if (codes && codes.length > 0 && codes[0].rawValue) {
-                            serial = normalizeWsSerial(codes[0].rawValue);
-                        }
+                        const codes = await (new BarcodeDetector()).detect(canvas);
+                        if (codes && codes[0] && codes[0].rawValue) serial = normalizeWsSerial(codes[0].rawValue);
                     } catch (e) {}
                 }
-
                 if (!serial && window.Tesseract) {
-                    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    const d = img.data;
-                    for (let i = 0; i < d.length; i += 4) {
-                        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                        const val = gray > 135 ? 255 : (gray < 85 ? 0 : gray);
-                        d[i] = d[i + 1] = d[i + 2] = val;
-                    }
-                    ctx.putImageData(img, 0, 0);
-                    const { data } = await window.Tesseract.recognize(canvas, 'eng', {
-                        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-/ '
-                    });
+                    const { data } = await window.Tesseract.recognize(canvas, 'eng');
                     serial = extractReceiverSerial(data.text);
                     chip = detectReceiverChipset(data.text);
                 }
-
                 if (!serial) {
-                    if (!isAuto) status.textContent = 'لم يتضح السيريال، ثبّت اليد واضغط لقطة وسحب.';
+                    if (!isAuto) status.textContent = 'لم يتضح السيريال، جرّب (صورة/لقطة) أو قرّب الكاميرا.';
                     wsIsScanningFrame = false;
                     return;
                 }
-
-                if (isAuto) {
-                    if (serial === lastDetectedSerial) {
-                        serialConfirmCount++;
-                    } else {
-                        lastDetectedSerial = serial;
-                        serialConfirmCount = 1;
-                        status.textContent = `جاري التأكيد: ${serial}...`;
-                        wsIsScanningFrame = false;
-                        return;
-                    }
-                    if (serialConfirmCount < 2) {
-                        wsIsScanningFrame = false;
-                        return;
-                    }
-                }
-
-                playScannerBeep();
-                stopWsScannerCamera();
-
-                const existing = checkExistingWsSerial(serial);
-                if (existing) {
-                    document.getElementById('ws-inp-serial').value = '';
-                    await handleDuplicateWsSerial(existing);
-                    return;
-                }
-
-                document.getElementById('ws-inp-serial').value = serial;
-                if (chip) document.getElementById('ws-inp-device').value = chip;
-                window.showToast(`تم السحب: ${serial}${chip ? ' | ' + chip : ''}`);
-
-                const nameInput = document.getElementById('ws-inp-name');
-                const phoneInput = document.getElementById('ws-inp-phone');
-                if (!nameInput.value.trim()) nameInput.focus();
-                else if (!phoneInput.value.trim()) phoneInput.focus();
+                await applyScannedSerial(serial, chip);
             } catch (e) {
                 wsIsScanningFrame = false;
             }
