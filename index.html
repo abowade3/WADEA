@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wadea Admin Panel</title>
+    <link class="tiger-icon-tab" rel="icon" type="image/png" href="https://i.postimg.cc/tZ82fFzR/النمر.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+        * { -ms-overflow-style: none !important; scrollbar-width: none !important; }
+        body { font-family: 'Cairo', sans-serif; background-color: #030712; color: #f3f4f6; margin: 0; overflow-x: hidden; }
+        .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(212, 175, 55, 0.12); }
+        @keyframes flow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .animate-gold { background: linear-gradient(to right, #d4af37, #fde68a, #ffffff, #fde68a, #d4af37); background-size: 300% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: flow 5s linear infinite; }
+        #lockScreen { position: fixed; inset: 0; background: #030712; z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .search-focus:focus { border-color: #d4af37; box-shadow: 0 0 15px rgba(212, 175, 55, 0.15); }
+        .overflow-visible-container { overflow: visible !important; }
+        .details-panel { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-in-out, opacity 0.3s ease-in-out, padding 0.3s ease-in-out; opacity: 0; }
+        .details-panel.expanded { max-height: 800px; opacity: 1; }
+        .table-scroll { overflow-x: auto; scroll-behavior: smooth; }
+        .user-row { min-width: 1380px; }
+        .center-tab-pill { display: inline-flex; align-items: center; gap: 6px; background: #0c1322; border: 1px solid #1e293b; padding: 4px; border-radius: 14px; }
+        .center-tab-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 10px; font-size: 11px; font-weight: 900; cursor: pointer; border: 1px solid transparent; transition: all 0.2s ease; }
+        .center-tab-btn.active-admin { background: rgba(212, 175, 55, 0.12); border-color: #d4af37; color: #facc15; }
+        .center-tab-btn.active-sport { background: rgba(56, 189, 248, 0.14); border-color: #38bdf8; color: #38bdf8; }
+        .center-tab-btn.inactive-tab { background: transparent; color: #cbd5e1; }
+        .ws-card { border-radius: 14px; overflow: hidden; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); }
+        .ws-card-aqua { background: linear-gradient(135deg, #0284c7, #0369a1); }
+        .ws-card-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .ws-card-yellow { background: linear-gradient(135deg, #d97706, #b45309); }
+        .ws-card-red { background: linear-gradient(135deg, #dc2626, #991b1b); }
+        .ws-card-footer { background: rgba(0, 0, 0, 0.24); padding: 8px 14px; font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; color: #fff; cursor: pointer; }
+        .ws-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(51, 65, 85, 0.8); background: #142238; }
+        .ws-subs-table { width: 100%; min-width: 1120px; border-collapse: collapse; text-align: center; }
+        .ws-subs-table thead th { background: #1b2d4a; color: #cbd5e1; font-size: 12px; font-weight: 800; padding: 13px 10px; border-bottom: 1px solid #2b4166; border-left: 1px solid rgba(43, 65, 102, 0.55); }
+        .ws-subs-table tbody tr { background: #172742; border-bottom: 1px solid #253959; }
+        .ws-subs-table tbody td { padding: 13px 10px; font-size: 12px; vertical-align: middle; border-left: 1px solid rgba(43, 65, 102, 0.45); }
+        .ws-wa-link { color: #34d399; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+        .ws-icon-gear { width: 34px; height: 34px; border-radius: 6px; background: #2b4570; color: #dbeafe; border: 1px solid #3c5d94; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .ws-icon-clock { width: 34px; height: 34px; border-radius: 6px; background: #14532d; color: #86efac; border: 1px solid #166534; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .ws-modal-dark { background: #111b2e; border: 1px solid #273b5e; color: #f8fafc; }
+        .ws-action-box { border-radius: 8px; padding: 14px 10px; font-weight: 800; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; border: none; }
+        .ws-plan-card { background: #172640; border: 1px solid #2a3f63; border-radius: 10px; padding: 16px 12px; text-align: center; cursor: pointer; }
+        .ws-plan-card.active-plan { border-color: #60a5fa; background: #1d3257; box-shadow: 0 0 0 1px #60a5fa inset; }
+    </style>
+</head>
+<body class="min-h-screen relative">
+    <div id="alert-scanner-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="glass p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center border-2 border-red-500/50 relative overflow-hidden">
+            <i class="fas fa-radar text-5xl text-red-500 mb-4 animate-pulse"></i>
+            <h3 class="text-xl font-black text-white mb-2">رادار التنبيهات</h3>
+            <p id="alert-scanner-text" class="text-sm text-slate-300 mb-6 font-bold leading-relaxed"></p>
+            <div class="flex flex-col gap-3">
+                <button onclick="window.sendPendingAlerts()" class="bg-gradient-to-r from-red-600 to-red-500 text-white font-black py-3 px-6 rounded-xl text-sm">إرسال التنبيهات للجميع</button>
+                <button onclick="document.getElementById('alert-scanner-modal').classList.add('hidden')" class="bg-[#0a0a0a] text-slate-400 font-bold py-2 px-6 rounded-xl border border-slate-700 text-sm">تأجيل</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="custom-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="bg-[#0f172a] p-6 rounded-3xl shadow-2xl max-w-sm w-full text-center border border-slate-700">
+            <h3 id="modal-msg" class="text-base font-bold text-white mb-5 whitespace-pre-wrap leading-relaxed"></h3>
+            <input type="text" id="modal-input" class="hidden w-full bg-black/60 border border-slate-600 text-[#d4af37] p-3 rounded-xl mb-5 outline-none text-center font-bold text-sm" />
+            <div class="flex gap-3 justify-center">
+                <button id="modal-btn-ok" class="bg-gradient-to-r from-[#b8860b] to-[#fde68a] text-black font-black py-2 px-6 rounded-xl text-sm">تأكيد</button>
+                <button id="modal-btn-cancel" class="bg-slate-800 text-white font-bold py-2 px-6 rounded-xl border border-slate-600 text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="wa-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="bg-[#0f172a] p-6 rounded-3xl shadow-2xl max-w-sm w-full text-center border border-slate-700">
+            <h3 class="text-lg font-black text-[#25D366] mb-2">إرسال بيانات الحساب</h3>
+            <input type="text" id="wa-modal-input" placeholder="01012345678" class="w-full bg-black/60 border border-slate-600 text-[#d4af37] p-3 rounded-xl mb-5 outline-none text-center font-bold text-sm" dir="ltr" />
+            <div class="flex gap-3 justify-center">
+                <a id="wa-modal-send" target="_blank" href="#" class="bg-gradient-to-r from-[#25D366] to-[#1DA851] text-black font-black py-2.5 px-6 rounded-xl text-sm pointer-events-none opacity-50">إرسال الآن</a>
+                <button onclick="document.getElementById('wa-modal').classList.add('hidden')" class="bg-slate-800 text-white font-bold py-2.5 px-6 rounded-xl border border-slate-600 text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="activation-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="bg-[#0f172a] p-6 rounded-3xl shadow-2xl max-w-sm w-full text-center border border-slate-700">
+            <h3 class="text-lg font-black text-green-500 mb-2">تفعيل الاشتراك بالأداة</h3>
+            <p id="activation-user-email" class="text-sm text-blue-400 mb-5 font-mono font-bold bg-black/50 py-2.5 rounded-xl border border-slate-700 truncate"></p>
+            <div class="flex flex-col gap-3 mb-5">
+                <button onclick="window.confirmActivation(3)" class="bg-purple-600/20 text-purple-400 border border-purple-600/50 py-3 px-5 rounded-xl font-black text-sm w-full">3 شهور</button>
+                <button onclick="window.confirmActivation(6)" class="bg-blue-600/20 text-blue-400 border border-blue-600/50 py-3 px-5 rounded-xl font-black text-sm w-full">6 شهور</button>
+                <button onclick="window.confirmActivation(12)" class="bg-indigo-600/20 text-indigo-400 border border-indigo-600/50 py-3 px-5 rounded-xl font-black text-sm w-full">12 شهر (سنة)</button>
+            </div>
+            <button onclick="document.getElementById('activation-modal').classList.add('hidden')" class="bg-slate-800 text-white font-bold py-2.5 w-full rounded-xl border border-slate-600 text-sm">إلغاء</button>
+        </div>
+    </div>
+
+    <div id="ws-client-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="ws-modal-dark p-6 rounded-2xl shadow-2xl max-w-md w-full text-center">
+            <h3 class="text-lg font-black text-[#d4af37] mb-3">إضافة عميل — WADEA SPORT</h3>
+            <div class="space-y-3 text-right mb-5">
+                <input type="text" id="ws-inp-name" placeholder="اسم العميل *" class="w-full bg-black/50 border border-slate-700 text-white p-2.5 rounded-xl outline-none text-sm font-bold">
+                <div class="relative flex items-center">
+                    <input type="text" id="ws-inp-serial" dir="ltr" placeholder="1012E038D433" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 pl-12 rounded-xl outline-none font-mono text-sm text-center uppercase">
+                    <button type="button" id="ws-scan-icon-btn" onclick="window.toggleWsSerialScanner()" class="absolute left-1.5 w-9 h-9 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-center"><i class="fas fa-camera text-sm"></i></button>
+                </div>
+                <div id="ws-scanner-panel" class="hidden mt-2 bg-black/60 border border-sky-500/30 rounded-xl p-2.5 space-y-2">
+                    <video id="ws-scanner-video" autoplay playsinline class="w-full max-h-40 rounded-lg bg-black object-cover"></video>
+                    <canvas id="ws-scanner-canvas" class="hidden"></canvas>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="ws-scanner-status" class="text-[10px] text-slate-300 font-bold">وجّه الكاميرا...</span>
+                        <button type="button" onclick="window.captureWsSerialNow()" class="bg-amber-500 text-black px-3 py-1 rounded-lg text-[11px] font-black">سحب الآن</button>
+                    </div>
+                </div>
+                <input type="text" id="ws-inp-phone" dir="ltr" placeholder="01018930849" class="w-full bg-black/50 border border-slate-700 text-[#25D366] p-2.5 rounded-xl outline-none font-bold text-sm text-center">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <input type="text" id="ws-inp-device" value="SunPLUS سوفت قديم" class="w-full bg-black/50 border border-slate-700 text-white p-2.5 rounded-xl outline-none text-xs font-bold">
+                    <input type="text" id="ws-inp-location" value="المالحه - المنصوره - الدقهليه" class="w-full bg-black/50 border border-slate-700 text-white p-2.5 rounded-xl outline-none text-xs font-bold">
+                </div>
+                <select id="ws-inp-days" class="w-full bg-black/50 border border-slate-700 text-[#d4af37] p-2.5 rounded-xl outline-none text-sm font-black">
+                    <option value="90">3 شهر (90 يوم)</option>
+                    <option value="180">6 شهر (180 يوم)</option>
+                    <option value="365">12 شهر / سنة (365 يوم)</option>
+                </select>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" onclick="window.saveNewWsClient()" class="bg-gradient-to-r from-[#25D366] to-[#1DA851] text-black font-black py-2.5 px-4 rounded-xl text-xs flex-1">حفظ وإرسال واتساب</button>
+                <button type="button" onclick="window.closeWsClientModal()" class="bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl border border-slate-600 text-xs">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ws-gear-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="ws-modal-dark p-5 rounded-xl shadow-2xl max-w-2xl w-full">
+            <div class="flex items-center justify-between border-b border-[#253a5e] pb-3 mb-4">
+                <button type="button" onclick="document.getElementById('ws-gear-modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg"><i class="fas fa-times"></i></button>
+                <h3 id="ws-gear-title" class="text-base font-black text-white">إجراءات العميل</h3>
+                <span class="w-5"></span>
+            </div>
+            <div id="ws-gear-menu-view">
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <button type="button" onclick="window.wsOpenEditForm()" class="ws-action-box bg-[#2563eb] text-white"><i class="fas fa-pen-to-square"></i><span>تعديل</span></button>
+                    <button type="button" onclick="window.wsShowPaymentHistory()" class="ws-action-box bg-[#0284c7] text-white"><i class="fas fa-credit-card"></i><span>تاريخ الدفع</span></button>
+                    <button type="button" onclick="window.wsSendDetailsWa()" class="ws-action-box bg-[#16a34a] text-white"><i class="fab fa-whatsapp"></i><span>إرسال التفاصيل</span></button>
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-5">
+                    <button type="button" onclick="window.wsSetClientStatus('active')" class="ws-action-box bg-[#16a34a] text-white"><i class="fas fa-circle-check"></i><span>تفعيل</span></button>
+                    <button type="button" onclick="window.wsSetClientStatus('disabled')" class="ws-action-box bg-[#dc2626] text-white"><i class="fas fa-ban"></i><span>تعطيل</span></button>
+                    <button type="button" onclick="window.wsSetClientStatus('unpaid')" class="ws-action-box bg-[#eab308] text-slate-950"><i class="fas fa-circle-xmark"></i><span>غير مدفوع</span></button>
+                </div>
+                <div class="flex justify-between items-center border-t border-[#253a5e] pt-3">
+                    <button type="button" onclick="window.wsDeleteClient()" class="bg-red-950/70 text-red-300 border border-red-700/60 px-3 py-1.5 rounded-lg text-xs font-bold">حذف العميل</button>
+                    <button type="button" onclick="document.getElementById('ws-gear-modal').classList.add('hidden')" class="bg-[#475569] text-white px-5 py-1.5 rounded-lg text-xs font-bold">إغلاق</button>
+                </div>
+            </div>
+            <div id="ws-gear-edit-view" class="hidden space-y-3 text-right">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="text" id="ws-edit-name" class="w-full bg-[#0b1322] border border-[#2a3f63] text-white p-2 rounded-lg text-xs font-bold">
+                    <input type="text" id="ws-edit-serial" dir="ltr" class="w-full bg-[#0b1322] border border-[#2a3f63] text-[#d4af37] p-2 rounded-lg text-xs font-mono text-center uppercase">
+                    <input type="text" id="ws-edit-phone" dir="ltr" class="w-full bg-[#0b1322] border border-[#2a3f63] text-[#25D366] p-2 rounded-lg text-xs font-bold text-center">
+                    <input type="text" id="ws-edit-device" class="w-full bg-[#0b1322] border border-[#2a3f63] text-white p-2 rounded-lg text-xs font-bold">
+                    <input type="text" id="ws-edit-location" class="sm:col-span-2 w-full bg-[#0b1322] border border-[#2a3f63] text-white p-2 rounded-lg text-xs font-bold">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-[#253a5e]">
+                    <button type="button" onclick="window.wsSaveEditForm()" class="bg-[#2563eb] text-white px-4 py-1.5 rounded-lg text-xs font-black">حفظ التعديل</button>
+                    <button type="button" onclick="window.wsBackToGearMenu()" class="bg-[#475569] text-white px-4 py-1.5 rounded-lg text-xs font-bold">رجوع</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ws-clock-modal" class="hidden fixed inset-0 z-[100000] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="ws-modal-dark p-6 rounded-xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[#253a5e] pb-3 mb-5">
+                <button type="button" onclick="document.getElementById('ws-clock-modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg"><i class="fas fa-times"></i></button>
+                <h3 class="text-lg font-black text-white">تمديد اشتراك العميل</h3>
+                <span class="w-5"></span>
+            </div>
+            <div class="bg-[#15233b] border border-[#263b5e] rounded-xl p-4 mb-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-center">
+                <div class="space-y-2">
+                    <div><span class="text-slate-400 block">الاسم:</span><span id="ws-clk-name" class="text-white font-bold">---</span></div>
+                    <div><span class="text-slate-400 block">الهاتف:</span><a id="ws-clk-phone" href="#" target="_blank" class="ws-wa-link justify-center font-mono text-sm"><i class="fab fa-whatsapp"></i><span id="ws-clk-phone-text">---</span></a></div>
+                    <div><span class="text-slate-400 block">تاريخ الإنشاء:</span><span id="ws-clk-start" class="text-white font-mono font-bold">---</span></div>
+                </div>
+                <div class="space-y-2">
+                    <div><span class="text-slate-400 block">الرقم التسلسلي:</span><span id="ws-clk-serial" class="text-white font-mono font-bold">---</span></div>
+                    <div><span class="text-slate-400 block">العنوان:</span><span id="ws-clk-location" class="text-amber-300 font-bold">---</span></div>
+                    <div><span class="text-slate-400 block">تاريخ الانتهاء:</span><span id="ws-clk-end" class="text-white font-mono font-bold">---</span></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <div onclick="window.wsSelectPlan(90, 200)" data-plan-days="90" class="ws-plan-card active-plan"><div class="text-sm font-black text-white">Months 3</div><div class="text-sm font-black text-[#38bdf8] mt-1">200</div></div>
+                <div onclick="window.wsSelectPlan(180, 350)" data-plan-days="180" class="ws-plan-card"><div class="text-sm font-black text-white">Months 6</div><div class="text-sm font-black text-[#38bdf8] mt-1">350</div></div>
+                <div onclick="window.wsSelectPlan(365, 600)" data-plan-days="365" class="ws-plan-card"><div class="text-sm font-black text-white">Months 12</div><div class="text-sm font-black text-[#38bdf8] mt-1">600</div></div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button type="button" onclick="window.wsConfirmExtend()" class="bg-[#eab308] text-slate-950 font-black px-5 py-2.5 rounded-lg text-xs">تمديد (<span id="ws-clk-total-price">200</span>)</button>
+                <span id="ws-clk-plan-price" class="hidden">200</span>
+                <button type="button" onclick="window.wsSendRenewalReminderWa()" class="bg-[#16a34a] text-white font-black px-4 py-2.5 rounded-lg text-xs">تنبيه التجديد</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notif-modal" class="hidden fixed inset-0 z-[99999] bg-black/85 flex justify-center items-center backdrop-blur-md px-4">
+        <div class="glass p-6 rounded-3xl shadow-2xl max-w-md w-full border border-blue-500/30 max-h-[80vh] flex flex-col relative">
+            <button onclick="document.getElementById('notif-modal').classList.add('hidden')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            <h3 class="text-xl font-black text-white mb-4">إشعارات النظام</h3>
+            <div id="notif-list" class="flex-1 overflow-y-auto space-y-3"></div>
+            <button onclick="window.clearNotifs()" class="mt-4 w-full py-3 bg-red-900/20 text-red-400 rounded-xl text-sm font-bold border border-red-900/50">مسح جميع الإشعارات</button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-10 left-1/2 -translate-x-1/2 z-[1000] opacity-0 transition-opacity duration-300 pointer-events-none"></div>
+
+    <div id="lockScreen">
+        <div class="glass p-12 rounded-[3rem] shadow-2xl text-center max-w-md w-full mx-4 border-2 border-[#d4af37]/30">
+            <img src="https://i.postimg.cc/tZ82fFzR/النمر.png" alt="Logo" class="w-32 h-32 mx-auto mb-6">
+            <h2 class="text-3xl font-black text-white mb-8 animate-gold uppercase">Wadea Admin</h2>
+            <input type="password" id="passCode" placeholder="كود الدخول" class="w-full bg-black/50 border-2 border-slate-800 text-[#d4af37] text-center p-5 rounded-2xl outline-none font-black text-3xl tracking-[0.5em] search-focus">
+            <button onclick="checkAccess()" class="w-full mt-6 bg-gradient-to-r from-[#b8860b] to-[#fde68a] text-black font-black py-5 rounded-2xl shadow-xl text-xl">فتح اللوحة</button>
+        </div>
+    </div>
+
+    <div id="app-container" style="display: none;" class="pb-6">
+        <div class="sticky top-0 z-[100] bg-[#030712] pt-4 pb-2 px-4 md:px-8 space-y-3">
+            <header id="mainAdminHeader" class="relative z-[200] max-w-[1600px] mx-auto flex flex-col lg:flex-row justify-between items-center glass px-6 py-2 rounded-2xl gap-4">
+                <div class="flex items-center gap-4">
+                    <img src="https://i.postimg.cc/tZ82fFzR/النمر.png" alt="Logo" class="w-12 h-12 object-contain">
+                    <h1 class="text-xl md:text-2xl font-black uppercase animate-gold hidden sm:block">Wadea Admin Panel</h1>
+                </div>
+                <div class="center-tab-pill">
+                    <button type="button" onclick="window.switchMainTab('main')" class="center-tab-btn active-admin">لوحة الأدمن</button>
+                    <button type="button" onclick="window.switchMainTab('sport')" class="center-tab-btn inactive-tab">WADEA SPORT</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <div class="flex gap-4 border-l border-slate-800 px-4 items-center">
+                        <div class="text-center"><p class="text-[10px] text-slate-500 font-bold">الكل</p><p id="totalCount" class="text-lg font-black text-white">0</p></div>
+                        <div class="text-center border-r border-slate-800 pr-4"><p class="text-[10px] text-yellow-500 font-bold">الوكلاء</p><p id="sellerCount" class="text-lg font-black text-yellow-500">0</p></div>
+                        <div class="text-center border-r border-slate-800 pr-4"><p class="text-[10px] text-green-500 font-bold">النشط</p><p id="activeCount" class="text-lg font-black text-green-500">0</p></div>
+                    </div>
+                    <div class="flex gap-2 items-center">
+                        <button onclick="window.generateTrial()" class="bg-gradient-to-r from-orange-600 to-amber-500 text-black px-3 py-1.5 rounded-xl font-black text-[11px]">تجريبي 24س</button>
+                        <div class="relative dropdown-container">
+                            <button id="main-bell-btn" onclick="window.toggleDropdown(event, 'alerts-menu')" class="relative p-2 bg-slate-800 rounded-xl border border-slate-700 w-10">
+                                <i id="main-bell-icon" class="fas fa-bell text-sm text-blue-400"></i>
+                                <span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
+                            </button>
+                            <div id="alerts-menu" class="dropdown-menu absolute top-full mt-2 left-0 bg-[#0a0a0a] border border-slate-700 rounded-xl p-1 hidden flex-col gap-1 z-[99999] w-max">
+                                <button onclick="document.getElementById('notif-modal').classList.remove('hidden')" class="text-right px-4 py-2.5 text-[11px] text-emerald-400 font-bold">إشعارات التفعيلات</button>
+                                <button onclick="window.checkPendingAlerts(true)" class="text-right px-4 py-2.5 text-[11px] text-red-500 font-bold">رادار التجديدات</button>
+                            </div>
+                        </div>
+                        <button onclick="location.reload()" class="p-2 bg-slate-800 text-[#d4af37] rounded-xl border border-slate-700 w-10"><i class="fas fa-sync-alt text-sm"></i></button>
+                    </div>
+                </div>
+            </header>
+
+            <header id="wadeaSportHeader" style="display: none;" class="relative z-[200] max-w-[1600px] mx-auto flex flex-col lg:flex-row justify-between items-center glass px-6 py-2 rounded-2xl gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400"><i class="fas fa-satellite-dish text-xl"></i></div>
+                    <div><h1 class="text-xl md:text-2xl font-black uppercase animate-gold">WADEA SPORT</h1></div>
+                </div>
+                <div class="center-tab-pill">
+                    <button type="button" onclick="window.switchMainTab('main')" class="center-tab-btn inactive-tab">لوحة الأدمن</button>
+                    <button type="button" onclick="window.switchMainTab('sport')" class="center-tab-btn active-sport">WADEA SPORT</button>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="flex gap-4 border-l border-slate-800 px-4 items-center">
+                        <div class="text-center"><p class="text-[10px] text-slate-500 font-bold">الكل</p><p id="wsHeaderTotalCount" class="text-lg font-black text-white">0</p></div>
+                        <div class="text-center border-r border-slate-800 pr-4"><p class="text-[10px] text-green-500 font-bold">النشط</p><p id="wsHeaderActiveCount" class="text-lg font-black text-green-500">0</p></div>
+                        <div class="text-center border-r border-slate-800 pr-4"><p class="text-[10px] text-red-500 font-bold">المنتهي</p><p id="wsHeaderExpiredCount" class="text-lg font-black text-red-500">0</p></div>
+                    </div>
+                    <button type="button" onclick="window.openWsClientModal()" class="bg-emerald-600 text-white px-3.5 py-1.5 rounded-xl font-black text-[11px]">+ إضافة عميل</button>
+                </div>
+            </header>
+
+            <div id="mainAdminBar" class="max-w-[1600px] mx-auto flex justify-between items-center glass p-3 px-5 rounded-xl gap-3">
+                <h2 class="text-sm font-black text-white hidden md:block">لوحة التحكم السريعة</h2>
+                <div class="flex gap-2 w-full justify-end items-center">
+                    <select id="roleFilter" onchange="window.filterUsers()" class="bg-[#0f172a] border border-slate-700 rounded-lg py-1.5 px-3 text-white font-bold text-[11px]">
+                        <option value="all">عرض الكل</option><option value="golden">VIP</option><option value="user">المستخدمين</option><option value="seller">الوكلاء</option>
+                    </select>
+                    <input type="text" id="searchInput" oninput="window.filterUsers()" placeholder="ابحث بالإيميل..." class="bg-[#0f172a] border border-slate-700 rounded-lg py-1.5 px-4 text-white font-bold text-xs w-48 lg:w-64">
+                </div>
+            </div>
+
+            <div id="wadeaSportBar" style="display: none;" class="max-w-[1600px] mx-auto glass p-3 px-5 rounded-xl">
+                <div class="flex flex-wrap justify-center items-center gap-2.5">
+                    <input type="text" id="wsSearchInput" oninput="window.renderWsClients()" placeholder="البحث بالاسم أو السيريال أو الهاتف" class="bg-[#0f172a] border border-slate-700 rounded-lg py-1.5 px-4 text-white font-bold text-center text-xs w-full sm:w-72">
+                    <select id="wsSearchCol" onchange="window.renderWsClients()" class="bg-[#0f172a] border border-slate-700 rounded-lg py-1.5 px-3 text-white font-bold text-xs"><option value="all">الكل</option><option value="sn">السيريال</option><option value="name">الاسم</option><option value="phone">الهاتف</option></select>
+                    <select id="wsStatusFilter" onchange="window.renderWsClients()" class="bg-[#0f172a] border border-slate-700 rounded-lg py-1.5 px-3 text-white font-bold text-xs"><option value="all">كل العملاء</option><option value="active">النشطين</option><option value="week">ينتهي هذا الأسبوع</option><option value="expired">المنتهية</option></select>
+                </div>
+            </div>
+        </div>
+
+        <main class="max-w-[1600px] mx-auto mt-4 px-4 md:px-8 table-scroll pb-40">
+            <div id="mainAdminSection" class="flex flex-col gap-3 overflow-visible-container"><div id="usersList" class="flex flex-col gap-3 overflow-visible-container"></div></div>
+            <div id="wadeaSportSection" style="display: none;" class="space-y-5 overflow-visible-container">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="ws-card ws-card-aqua text-center"><div class="p-4 text-white"><h3 id="wsCardActive" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">العملاء النشطين</p></div><div onclick="window.setWsQuickFilter('active')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    <div class="ws-card ws-card-green text-center"><div class="p-4 text-white"><h3 id="wsCardToday" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد اليوم</p></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    <div class="ws-card ws-card-yellow text-center"><div class="p-4 text-white"><h3 id="wsCardWeek" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد الأسبوع</p></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    <div class="ws-card ws-card-red text-center"><div class="p-4 text-white"><h3 id="wsCardMonth" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">جديد الشهر</p></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="ws-card ws-card-aqua text-center"><div class="p-4 text-white"><h3 id="wsCardAll" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">إجمالي العملاء</p></div><div onclick="window.setWsQuickFilter('all')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    <div class="ws-card ws-card-yellow text-center"><div class="p-4 text-white"><h3 id="wsCardExpWeek" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">ينتهي هذا الأسبوع</p></div><div onclick="window.setWsQuickFilter('week')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                    <div class="ws-card ws-card-red text-center"><div class="p-4 text-white"><h3 id="wsCardExpired" class="text-3xl font-black">0</h3><p class="text-sm font-extrabold mt-1">المنتهية</p></div><div onclick="window.setWsQuickFilter('expired')" class="ws-card-footer"><span>عرض التفاصيل</span><i class="fas fa-arrow-circle-left"></i></div></div>
+                </div>
+                <div id="wsClientsContainer" class="overflow-visible-container"></div>
+            </div>
+        </main>
+    </div>
+
+    <textarea id="copyHelper" class="fixed -left-full"></textarea>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getFirestore, collection, doc, onSnapshot, updateDoc, deleteDoc, setDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+        if (window.emailjs) { try { window.emailjs.init("DKtBKzna_tZdDNl7n"); } catch (e) {} }
+
+        const firebaseConfig = { apiKey: "AIzaSyCa9q-yzSw2r8-_JZ-ZpQWWyz6y9OzjhZg", authDomain: "wadea-unlocker.firebaseapp.com", projectId: "wadea-unlocker", storageBucket: "wadea-unlocker.firebasestorage.app", messagingSenderId: "20362110606", appId: "1:20362110606:web:40427b1de25a8ee2950bdf" };
+        const currentAppId = 'wadea-unlocker-system';
+        const WS_STORAGE_KEY = 'wadea_sport_subs_data_v1';
+
+        let db, allUsers = [], wsClients = [], isListening = false, initialAlertShown = false, pendingAlertsGlobal = [];
+        let activeMainTab = 'main', activeGearClientId = null, activeClockClientId = null, selectedClockDays = 90, wsScannerStream = null;
+        window.currentNotifState = false; window.currentAlertState = false; window.currentNotifsCount = 0;
+
+        const arabicMonths = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+        const countries = [
+            { code: "20", name: "مصر", flag: "🇪🇬" }, { code: "966", name: "السعودية", flag: "🇸🇦" }, { code: "971", name: "الإمارات", flag: "🇦🇪" },
+            { code: "965", name: "الكويت", flag: "🇰🇼" }, { code: "964", name: "العراق", flag: "🇮🇶" }, { code: "962", name: "الأردن", flag: "🇯🇴" }
+        ];
+
+        const safeEscape = (str) => String(str || '').replace(/'/g, "\\'");
+        const safeFormatDate = (dStr) => { if (!dStr) return '---'; const d = new Date(dStr); return isNaN(d.getTime()) ? '---' : d.toLocaleDateString('en-GB'); };
+        const formatArabicDateWs = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? "---" : `${String(d.getDate()).padStart(2,'0')} ${arabicMonths[d.getMonth()]} ${d.getFullYear()}`; };
+        const formatCompactDateWs = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? "---" : `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; };
+        const formatIsoDateWs = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? "---" : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+        const formatTime12Ws = (v) => { const d = new Date(v); if (isNaN(d.getTime())) return ""; let h = d.getHours(); const m = String(d.getMinutes()).padStart(2,'0'); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${m} ${ap}`; };
+        const formatRemainingWs = (endMs, nowMs) => { if (isNaN(endMs) || endMs <= nowMs) return "منتهي"; const h = Math.max(1, Math.floor((endMs - nowMs) / 3600000)); return `${Math.floor(h/24)} أيام و ${h%24} ساعات`; };
+        const getWsDurationName = (d) => Number(d) === 365 ? "12 شهر (365 يوم)" : (Number(d) === 180 ? "6 شهر (180 يوم)" : "3 شهر (90 يوم)");
+        const normalizeWsSerial = (r) => String(r || '').trim().toUpperCase().replace(/\s+/g, '');
+        const normalizeWsPhone = (r) => { let digits = String(r || '').replace(/\D/g, ''); if (digits.startsWith('01') && digits.length === 11) digits = '20' + digits; else if (digits.startsWith('00')) digits = digits.slice(2); return digits; };
+        const readWsLocal = () => { try { const p = JSON.parse(localStorage.getItem(WS_STORAGE_KEY) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; } };
+        const writeWsLocal = (list) => { try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(list)); } catch (e) {} };
+        const buildWsWaText = (item, mode = 'welcome') => {
+            const name = item.clientName || 'عميلنا العزيز', dur = getWsDurationName(item.durationDays || 90);
+            if (mode === 'reminder') return `*تنبيه بقرب انتهاء اشتراكك يا ${name}،*\nالسيريال: *${item.serial}*\nالانتهاء: ${formatArabicDateWs(item.endDate)}`;
+            return `${mode === 'renewal' ? '*تم تجديد اشتراكك*' : '*أهلاً بك*'} يا ${name}\nالسيريال: *${item.serial}*\nالبداية: ${formatArabicDateWs(item.startDate)}\nالنهاية: ${formatArabicDateWs(item.endDate)}\nالمدة: *${dur}*`;
+        };
+        const getWsWaUrl = (item, mode = 'welcome') => { const p = normalizeWsPhone(item.rawPhone || item.phone || ''); return !p ? '#' : `https://wa.me/${p}?text=${encodeURIComponent(buildWsWaText(item, mode))}`; };
+
+        const modal = document.getElementById('custom-modal'), modalMsg = document.getElementById('modal-msg'), modalInput = document.getElementById('modal-input'), btnOk = document.getElementById('modal-btn-ok'), btnCancel = document.getElementById('modal-btn-cancel');
+        window.showModal = (type, msg, def = "") => new Promise(resolve => {
+            modal.classList.remove('hidden'); modalMsg.innerText = String(msg);
+            modalInput.classList.toggle('hidden', type !== 'prompt'); modalInput.value = String(def);
+            btnCancel.classList.toggle('hidden', type === 'alert');
+            const cleanup = () => { modal.classList.add('hidden'); btnOk.onclick = null; btnCancel.onclick = null; };
+            btnOk.onclick = () => { cleanup(); resolve(type === 'prompt' ? modalInput.value : true); };
+            btnCancel.onclick = () => { cleanup(); resolve(type === 'prompt' ? null : false); };
+        });
+        window.customAlert = (msg) => window.showModal('alert', msg);
+        window.showToast = (msg, isErr = false) => {
+            const t = document.getElementById('toast');
+            t.innerHTML = `<div class="bg-[#0a0a0a] border ${isErr ? 'border-red-500 text-red-500' : 'border-[#d4af37] text-[#d4af37]'} px-6 py-3 rounded-2xl font-bold text-sm">${String(msg)}</div>`;
+            t.style.opacity = '1'; setTimeout(() => { t.style.opacity = '0'; }, 3000);
+        };
+
+        function refreshWsCards() {
+            const now = Date.now(), dayMs = 86400000, weekMs = 7 * dayMs, monthMs = 30 * dayMs;
+            let active = 0, expired = 0, expWeek = 0, newToday = 0, newWeek = 0, newMonth = 0;
+            wsClients.forEach(item => {
+                const endMs = new Date(item.endDate).getTime(), createdMs = new Date(item.createdAt || item.updatedAt || 0).getTime();
+                if (!isNaN(endMs) && endMs > now && item.subStatus !== 'disabled') { active++; if ((endMs - now) <= weekMs) expWeek++; } else expired++;
+                if (!isNaN(createdMs) && createdMs <= now) { const age = now - createdMs; if (age <= dayMs) newToday++; if (age <= weekMs) newWeek++; if (age <= monthMs) newMonth++; }
+            });
+            ['wsHeaderTotalCount','wsCardAll'].forEach(id => document.getElementById(id).innerText = wsClients.length);
+            ['wsHeaderActiveCount','wsCardActive'].forEach(id => document.getElementById(id).innerText = active);
+            ['wsHeaderExpiredCount','wsCardExpired'].forEach(id => document.getElementById(id).innerText = expired);
+            document.getElementById('wsCardToday').innerText = newToday;
+            document.getElementById('wsCardWeek').innerText = newWeek;
+            document.getElementById('wsCardMonth').innerText = newMonth;
+            document.getElementById('wsCardExpWeek').innerText = expWeek;
+        }
+
+        function mergeWsClients(incoming) {
+            const map = new Map();
+            readWsLocal().forEach(x => { if (x && x.id) map.set(String(x.id), x); });
+            (incoming || []).forEach(x => { if (x && x.id) { const prev = map.get(String(x.id)); if (!prev || new Date(x.updatedAt || 0) >= new Date(prev.updatedAt || 0)) map.set(String(x.id), x); } });
+            wsClients = Array.from(map.values()).sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
+            writeWsLocal(wsClients); refreshWsCards();
+            if (activeMainTab === 'sport') window.renderWsClients();
+        }
+
+        async function persistWsItem(item, oldId = '') {
+            let list = readWsLocal().filter(u => String(u.id) !== String(item.id));
+            if (oldId && String(oldId) !== String(item.id)) list = list.filter(u => String(u.id) !== String(oldId));
+            list.unshift(item); writeWsLocal(list); mergeWsClients(list);
+            if (db) {
+                try {
+                    if (oldId && String(oldId) !== String(item.id)) await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', oldId));
+                    await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id), item, { merge: true });
+                } catch (e) {}
+            }
+        }
+
+        function stopWsScannerCamera() {
+            if (wsScannerStream) { wsScannerStream.getTracks().forEach(t => t.stop()); wsScannerStream = null; }
+            document.getElementById('ws-scanner-panel').classList.add('hidden');
+            document.getElementById('ws-scan-icon-btn').innerHTML = '<i class="fas fa-camera text-sm"></i>';
+        }
+        window.toggleWsSerialScanner = async () => {
+            const panel = document.getElementById('ws-scanner-panel'), video = document.getElementById('ws-scanner-video'), status = document.getElementById('ws-scanner-status'), btn = document.getElementById('ws-scan-icon-btn');
+            if (wsScannerStream) { stopWsScannerCamera(); return; }
+            try {
+                wsScannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+                video.srcObject = wsScannerStream; panel.classList.remove('hidden'); btn.innerHTML = '<i class="fas fa-xmark text-sm"></i>';
+                status.textContent = 'الكاميرا جاهزة — اضغط سحب الآن.';
+            } catch (e) { panel.classList.remove('hidden'); status.textContent = 'تعذر فتح الكاميرا أو تم رفض الإذن.'; }
+        };
+        window.captureWsSerialNow = async () => {
+            const video = document.getElementById('ws-scanner-video'), canvas = document.getElementById('ws-scanner-canvas'), status = document.getElementById('ws-scanner-status');
+            if (!window.Tesseract || !video.videoWidth) return;
+            status.textContent = 'جاري السحب...'; canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const { data } = await window.Tesseract.recognize(canvas, 'eng');
+            const m = String(data.text || '').toUpperCase().match(/\b[0-9A-F]{10,16}\b/);
+            if (m) { document.getElementById('ws-inp-serial').value = m[0]; status.textContent = `تم السحب: ${m[0]}`; }
+            else status.textContent = 'لم يتضح السيريال، قرّب الكاميرا.';
+        };
+        window.closeWsClientModal = () => { stopWsScannerCamera(); document.getElementById('ws-client-modal').classList.add('hidden'); };
+
+        window.switchMainTab = (tab) => {
+            activeMainTab = tab; const isMain = tab === 'main';
+            document.getElementById('mainAdminHeader').style.display = isMain ? 'flex' : 'none';
+            document.getElementById('wadeaSportHeader').style.display = isMain ? 'none' : 'flex';
+            document.getElementById('mainAdminBar').style.display = isMain ? 'flex' : 'none';
+            document.getElementById('wadeaSportBar').style.display = isMain ? 'none' : 'block';
+            document.getElementById('mainAdminSection').style.display = isMain ? 'flex' : 'none';
+            document.getElementById('wadeaSportSection').style.display = isMain ? 'none' : 'block';
+            if (!isMain) { refreshWsCards(); window.renderWsClients(); }
+        };
+        window.setWsQuickFilter = (v) => { document.getElementById('wsStatusFilter').value = v; window.renderWsClients(); };
+        window.openWsClientModal = () => { document.getElementById('ws-client-modal').classList.remove('hidden'); };
+        window.saveNewWsClient = async () => {
+            const clientName = document.getElementById('ws-inp-name').value.trim() || 'عميلنا العزيز';
+            const serial = normalizeWsSerial(document.getElementById('ws-inp-serial').value);
+            const rawPhone = document.getElementById('ws-inp-phone').value.trim(), phone = normalizeWsPhone(rawPhone);
+            const durationDays = Number(document.getElementById('ws-inp-days').value) || 90;
+            if (!serial || phone.length < 11) { await window.customAlert("تحقق من السيريال ورقم الهاتف."); return; }
+            const now = new Date();
+            const payload = { id: serial, clientName, serial, phone, rawPhone, deviceType: document.getElementById('ws-inp-device').value.trim() || 'SunPLUS سوفت قديم', location: document.getElementById('ws-inp-location').value.trim() || 'المالحه - المنصوره - الدقهليه', subStatus: 'active', durationDays, startDate: now.toISOString(), endDate: new Date(now.getTime() + durationDays * 86400000).toISOString(), createdAt: now.toISOString(), updatedAt: now.toISOString() };
+            await persistWsItem(payload); window.closeWsClientModal(); window.open(getWsWaUrl(payload, 'welcome'), '_blank'); window.showToast("تم الحفظ ✅");
+        };
+
+        window.openWsGearModal = (id) => { const item = wsClients.find(u => String(u.id) === String(id)); if (!item) return; activeGearClientId = String(item.id); document.getElementById('ws-gear-title').innerText = `إجراءات: ${item.clientName}`; document.getElementById('ws-gear-menu-view').classList.remove('hidden'); document.getElementById('ws-gear-edit-view').classList.add('hidden'); document.getElementById('ws-gear-modal').classList.remove('hidden'); };
+        window.wsOpenEditForm = () => { const item = wsClients.find(u => String(u.id) === activeGearClientId); if (!item) return; document.getElementById('ws-edit-name').value = item.clientName || ''; document.getElementById('ws-edit-serial').value = item.serial || ''; document.getElementById('ws-edit-phone').value = item.rawPhone || item.phone || ''; document.getElementById('ws-edit-device').value = item.deviceType || ''; document.getElementById('ws-edit-location').value = item.location || ''; document.getElementById('ws-gear-menu-view').classList.add('hidden'); document.getElementById('ws-gear-edit-view').classList.remove('hidden'); };
+        window.wsBackToGearMenu = () => { document.getElementById('ws-gear-edit-view').classList.add('hidden'); document.getElementById('ws-gear-menu-view').classList.remove('hidden'); };
+        window.wsSaveEditForm = async () => { const item = wsClients.find(u => String(u.id) === activeGearClientId); if (!item) return; const newSerial = normalizeWsSerial(document.getElementById('ws-edit-serial').value) || item.serial; const rawPhone = document.getElementById('ws-edit-phone').value.trim(); await persistWsItem({ ...item, id: newSerial, serial: newSerial, clientName: document.getElementById('ws-edit-name').value.trim() || item.clientName, rawPhone, phone: normalizeWsPhone(rawPhone) || item.phone, deviceType: document.getElementById('ws-edit-device').value.trim(), location: document.getElementById('ws-edit-location').value.trim(), updatedAt: new Date().toISOString() }, item.id); activeGearClientId = newSerial; window.wsBackToGearMenu(); window.showToast("تم التعديل ✅"); };
+        window.wsShowPaymentHistory = async () => { const item = wsClients.find(u => String(u.id) === activeGearClientId); if (item) await window.customAlert(`السيريال: ${item.serial}\nالبداية: ${formatIsoDateWs(item.startDate)}\nالنهاية: ${formatIsoDateWs(item.endDate)}`); };
+        window.wsSendDetailsWa = () => { const item = wsClients.find(u => String(u.id) === activeGearClientId); if (item) window.open(getWsWaUrl(item, 'welcome'), '_blank'); };
+        window.wsSetClientStatus = async (status) => { const item = wsClients.find(u => String(u.id) === activeGearClientId); if (!item) return; const now = Date.now(); const nextEnd = status === 'disabled' ? new Date(now).toISOString() : item.endDate; await persistWsItem({ ...item, subStatus: status, endDate: nextEnd, updatedAt: new Date().toISOString() }); window.showToast("تم التحديث ✅"); };
+        window.wsDeleteClient = async () => { const item = wsClients.find(u => String(u.id) === activeGearClientId); if (!item || !(await window.showModal('confirm', `حذف (${item.clientName})؟`))) return; const list = readWsLocal().filter(u => String(u.id) !== String(item.id)); writeWsLocal(list); mergeWsClients(list); if (db) { try { await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs', item.id)); } catch (e) {} } document.getElementById('ws-gear-modal').classList.add('hidden'); };
+
+        window.wsSelectPlan = (days, price) => { selectedClockDays = Number(days) || 90; document.querySelectorAll('.ws-plan-card').forEach(c => c.classList.toggle('active-plan', Number(c.getAttribute('data-plan-days')) === selectedClockDays)); document.getElementById('ws-clk-plan-price').innerText = price; document.getElementById('ws-clk-total-price').innerText = price; };
+        window.openWsClockModal = (id) => { const item = wsClients.find(u => String(u.id) === String(id)); if (!item) return; activeClockClientId = String(item.id); document.getElementById('ws-clk-name').innerText = item.clientName || '---'; document.getElementById('ws-clk-phone-text').innerText = item.rawPhone || item.phone || '---'; document.getElementById('ws-clk-phone').href = getWsWaUrl(item, 'welcome'); document.getElementById('ws-clk-start').innerText = formatIsoDateWs(item.startDate); document.getElementById('ws-clk-serial').innerText = item.serial || '---'; document.getElementById('ws-clk-location').innerText = item.location || ''; document.getElementById('ws-clk-end').innerText = formatIsoDateWs(item.endDate); document.getElementById('ws-clock-modal').classList.remove('hidden'); };
+        window.wsSendRenewalReminderWa = () => { const item = wsClients.find(u => String(u.id) === activeClockClientId); if (item) window.open(getWsWaUrl(item, 'reminder'), '_blank'); };
+        window.wsConfirmExtend = async () => { const item = wsClients.find(u => String(u.id) === activeClockClientId); if (!item) return; const now = Date.now(), cur = new Date(item.endDate).getTime(), base = (!isNaN(cur) && cur > now) ? cur : now; const updated = { ...item, subStatus: 'active', durationDays: selectedClockDays, endDate: new Date(base + selectedClockDays * 86400000).toISOString(), updatedAt: new Date().toISOString() }; await persistWsItem(updated); document.getElementById('ws-clock-modal').classList.add('hidden'); window.open(getWsWaUrl(updated, 'renewal'), '_blank'); };
+
+        window.renderWsClients = () => {
+            const q = (document.getElementById('wsSearchInput').value || '').trim().toLowerCase(), col = document.getElementById('wsSearchCol').value, sf = document.getElementById('wsStatusFilter').value, now = Date.now(), weekMs = 7 * 86400000;
+            const filtered = wsClients.filter(item => {
+                const endMs = new Date(item.endDate).getTime(), isExp = isNaN(endMs) || endMs <= now || item.subStatus === 'disabled', isWeek = !isExp && (endMs - now) <= weekMs;
+                if (sf === 'active' && isExp) return false; if (sf === 'week' && !isWeek) return false; if (sf === 'expired' && !isExp) return false;
+                if (!q) return true;
+                if (col === 'sn') return String(item.serial || '').toLowerCase().includes(q);
+                if (col === 'name') return String(item.clientName || '').toLowerCase().includes(q);
+                if (col === 'phone') return String(item.phone || item.rawPhone || '').toLowerCase().includes(q);
+                return `${item.clientName||''} ${item.serial||''} ${item.phone||''} ${item.rawPhone||''}`.toLowerCase().includes(q);
+            });
+            const container = document.getElementById('wsClientsContainer');
+            if (!filtered.length) { container.innerHTML = `<div class="glass p-8 rounded-2xl text-center text-slate-400 font-bold text-sm">لا يوجد عملاء مطابقون.</div>`; return; }
+            container.innerHTML = `<div class="ws-table-wrap"><table class="ws-subs-table"><thead><tr><th>الاسم</th><th>السيريال</th><th>الجهاز</th><th>التاريخ</th><th>المتبقي</th><th>إجراءات</th></tr></thead><tbody>${filtered.map(item => {
+                const endMs = new Date(item.endDate).getTime(), isExp = isNaN(endMs) || endMs <= now || item.subStatus === 'disabled', safeId = safeEscape(item.id);
+                return `<tr><td class="text-right"><div class="text-white font-black">${item.clientName}</div><div class="text-emerald-400 text-[11px]" dir="ltr">${item.rawPhone || item.phone || ''}</div></td><td class="font-mono" dir="ltr">${item.serial}</td><td>${item.deviceType || ''}</td><td class="text-left" dir="ltr">📅 ${formatCompactDateWs(item.startDate)}<br>☒ ${formatCompactDateWs(item.endDate)}</td><td class="${isExp ? 'text-red-400 font-black' : 'text-white'}">${isExp ? 'منتهي' : formatRemainingWs(endMs, now)}</td><td><div class="flex justify-center gap-1.5"><button type="button" onclick="window.openWsGearModal('${safeId}')" class="ws-icon-gear"><i class="fas fa-gear text-xs"></i></button><button type="button" onclick="window.openWsClockModal('${safeId}')" class="ws-icon-clock"><i class="fas fa-clock text-xs"></i></button></div></td></tr>`;
+            }).join('')}</tbody></table></div>`;
+        };
+
+        window.toggleDropdown = (e, id) => { e.stopPropagation(); const m = document.getElementById(id), h = m.classList.contains('hidden'); document.querySelectorAll('.dropdown-menu').forEach(x => { x.classList.add('hidden'); x.classList.remove('flex'); }); if (h) { m.classList.remove('hidden'); m.classList.add('flex'); } };
+        document.addEventListener('click', () => document.querySelectorAll('.dropdown-menu').forEach(x => { x.classList.add('hidden'); x.classList.remove('flex'); }));
+        window.updateBellUI = () => { const b = document.getElementById('notif-badge'), t = (window.currentNotifsCount || 0) + pendingAlertsGlobal.length; b.textContent = t; b.classList.toggle('hidden', t <= 0); };
+
+        window.onload = () => { const p = document.getElementById('passCode'); p.focus(); p.addEventListener('keydown', e => { if (e.key === 'Enter') checkAccess(); }); };
+        window.checkAccess = async () => {
+            if (document.getElementById('passCode').value === "753") {
+                document.getElementById('lockScreen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                mergeWsClients(readWsLocal());
+                await startApp();
+            } else { await window.customAlert("كود الدخول خطأ!"); document.getElementById('passCode').value = ""; }
+        };
+
+        async function startApp() {
+            if (isListening) return; isListening = true;
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                const auth = getAuth(app);
+                await signInWithEmailAndPassword(auth, "system@wadea.com", "system753");
+                listenData(); listenNotifications(); listenWsCloud();
+            } catch (e) {
+                window.showToast("تم فتح اللوحة محلياً — راجع دخول Firebase", true);
+            }
+        }
+
+        function listenWsCloud() {
+            onSnapshot(collection(db, 'artifacts', currentAppId, 'public', 'data', 'wadea_sport_subs'),
+                snap => mergeWsClients(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+                () => {}
+            );
+        }
+
+        window.scanAlertsSilent = () => {
+            const now = Date.now(); pendingAlertsGlobal = [];
+            allUsers.forEach(u => {
+                if (u.status !== 'active' || !u.expiryDate) return;
+                const expD = new Date(u.expiryDate).getTime();
+                if (!isNaN(expD) && (expD - now) > 0 && ((expD - now) / 86400000) <= 30) pendingAlertsGlobal.push({ user: u });
+            });
+            window.updateBellUI();
+        };
+        window.checkPendingAlerts = (manual = false) => {
+            window.scanAlertsSilent();
+            if (pendingAlertsGlobal.length > 0) { document.getElementById('alert-scanner-text').innerText = `يوجد (${pendingAlertsGlobal.length}) عملاء قارب اشتراكهم على الانتهاء.`; document.getElementById('alert-scanner-modal').classList.remove('hidden'); }
+            else if (manual) window.showToast("لا يوجد تنبيهات حالياً ✅");
+        };
+        window.sendPendingAlerts = async () => { document.getElementById('alert-scanner-modal').classList.add('hidden'); window.showToast("تم ✅"); };
+
+        function listenNotifications() {
+            onSnapshot(collection(db, 'artifacts', currentAppId, 'public', 'data', 'admin_notifications'), snap => {
+                const notifs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                window.currentNotifsCount = notifs.length; window.updateBellUI();
+                document.getElementById('notif-list').innerHTML = notifs.length ? notifs.map(n => `<div class="bg-black/40 p-3 rounded-xl text-xs text-right">${n.message || 'إشعار'}</div>`).join('') : '<p class="text-center text-gray-500 text-sm">لا توجد إشعارات.</p>';
+            }, () => {});
+        }
+        window.clearNotifs = async () => {
+            try { const snap = await getDocs(collection(db, 'artifacts', currentAppId, 'public', 'data', 'admin_notifications')); const batch = writeBatch(db); snap.docs.forEach(d => batch.delete(d.ref)); await batch.commit(); document.getElementById('notif-modal').classList.add('hidden'); } catch (e) {}
+        };
+
+        function listenData() {
+            onSnapshot(collection(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry'), snap => {
+                allUsers = snap.docs.map(d => ({ id: String(d.id), ...d.data() }));
+                window.filterUsers(); window.scanAlertsSilent();
+            }, () => {});
+        }
+
+        window.filterUsers = () => {
+            const term = (document.getElementById('searchInput').value || '').toLowerCase();
+            const role = document.getElementById('roleFilter').value;
+            render(allUsers.filter(u => {
+                const ok = String(u.id || '').toLowerCase().includes(term), r = String(u.role || '');
+                if (role === 'seller') return ok && r.includes('seller');
+                if (role === 'golden') return ok && r.includes('golden');
+                if (role === 'user') return ok && (r === 'user' || r === '');
+                return ok;
+            }));
+        };
+
+        window.copyEmailOnly = (v) => { const h = document.getElementById('copyHelper'); h.value = v; h.select(); document.execCommand('copy'); window.showToast("تم النسخ"); };
+        window.copyPassOnly = (v) => { const h = document.getElementById('copyHelper'); h.value = v; h.select(); document.execCommand('copy'); window.showToast("تم النسخ"); };
+        window.toggleDetails = (id) => { const p = document.getElementById(`details-${id}`), ex = p.classList.contains('expanded'); document.querySelectorAll('.details-panel.expanded').forEach(x => { x.classList.remove('expanded'); x.style.padding = "0px 16px"; }); if (!ex) { p.classList.add('expanded'); p.style.padding = "16px"; } };
+
+        function render(users) {
+            const container = document.getElementById('usersList'), now = new Date();
+            document.getElementById('totalCount').innerText = allUsers.length;
+            document.getElementById('activeCount').innerText = allUsers.filter(u => u.status === 'active' && u.expiryDate && new Date(u.expiryDate) > now).length;
+            document.getElementById('sellerCount').innerText = allUsers.filter(u => String(u.role || '').includes('seller')).length;
+            container.innerHTML = users.map((u, i) => {
+                const safeId = safeEscape(u.id), safePass = safeEscape(u.password || '---'), uRole = String(u.role || ''), isSeller = uRole.includes('seller'), isGolden = uRole.includes('golden'), isAct = u.status === 'active' && u.expiryDate && new Date(u.expiryDate) > now, cleanId = 'item_' + i;
+                return `<div class="relative flex flex-col bg-[#0a0a0a] rounded-2xl border border-slate-800 mb-2 w-full user-row">
+                    <div class="flex flex-row items-center justify-between p-3 gap-3 min-h-[60px]">
+                        <div class="flex items-center gap-2 w-[350px]"><div class="flex items-center bg-black/50 border border-slate-700/50 px-2 py-1.5 rounded-lg w-[240px] justify-between"><span class="text-white text-[11px] font-bold truncate" dir="ltr">${u.id}</span><i class="fas fa-copy text-slate-500 cursor-pointer text-[10px]" onclick="window.copyEmailOnly('${safeId}')"></i></div><div class="flex items-center bg-black/50 border border-slate-700/50 px-2 py-1.5 rounded-lg w-[100px] justify-between"><span class="text-blue-400 text-[11px] font-mono font-bold truncate">${u.password || '---'}</span><i class="fas fa-copy text-slate-500 cursor-pointer text-[10px]" onclick="window.copyPassOnly('${safePass}')"></i></div></div>
+                        <div class="flex items-center gap-2 w-[190px]"><div class="flex flex-col items-center w-1/2"><span class="text-slate-500 text-[9px]">البداية</span><span class="text-emerald-400 text-[11px] font-mono">${isAct ? safeFormatDate(u.activationDate || u.createdAt) : '---'}</span></div><div class="flex flex-col items-center w-1/2"><span class="text-slate-500 text-[9px]">الانتهاء</span><span class="text-orange-400 text-[11px] font-mono">${isAct ? safeFormatDate(u.expiryDate) : '---'}</span></div></div>
+                        <div class="flex items-center gap-2 w-[300px]">${isGolden ? '<span class="border border-[#d4af37] text-[#d4af37] text-[10px] px-2 py-1 rounded">VIP</span>' : ''}${isAct ? '<span class="border border-teal-500 text-teal-400 text-[10px] px-2 py-1 rounded">مفعل</span>' : ''}${isSeller ? '<span class="border border-sky-500 text-sky-400 text-[10px] px-2 py-1 rounded">وكيل</span>' : ''}</div>
+                        <div class="flex items-center gap-2 flex-1 justify-end">
+                            <button onclick="window.openActivationModal('${safeId}')" class="border border-emerald-500 text-emerald-400 px-2 py-1.5 rounded-lg text-[10px] font-bold">تفعيل</button>
+                            <button onclick="window.toggleRole('${safeId}','${uRole}')" class="border border-sky-500 text-sky-400 px-2 py-1.5 rounded-lg text-[10px] font-bold">رتبة</button>
+                            <button onclick="window.toggleFreeze('${safeId}','${u.status || ''}')" class="border border-slate-500 text-slate-300 px-2 py-1.5 rounded-lg text-[10px] font-bold">${u.status === 'frozen' ? 'فك' : 'تجميد'}</button>
+                            <button onclick="window.del('${safeId}')" class="border border-red-500 text-red-400 px-2.5 py-1.5 rounded-lg text-[10px] font-bold">حذف</button>
+                            <button onclick="window.toggleDetails('${cleanId}')" class="border border-slate-600 text-slate-300 w-8 h-8 rounded-lg"><i class="fas fa-chevron-down text-xs"></i></button>
+                        </div>
+                    </div>
+                    <div id="details-${cleanId}" class="details-panel bg-[#05070a] px-6 py-0"><input type="text" id="wp-${cleanId}" dir="ltr" value="${u.whatsapp || ''}" placeholder="واتساب" class="bg-[#0f172a] border border-slate-700 rounded-xl p-2.5 text-white text-xs w-full mb-3"><button onclick="window.saveInlineContacts('${safeId}','${cleanId}')" class="mb-3 w-full py-2.5 bg-gradient-to-r from-[#b8860b] to-[#fde68a] text-black font-black text-xs rounded-xl">حفظ</button></div>
+                </div>`;
+            }).join('');
+        }
+
+        window.saveInlineContacts = async (emailId, cleanId) => { await updateDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry', String(emailId)), { whatsapp: document.getElementById(`wp-${cleanId}`).value.trim() }); window.toggleDetails(cleanId); window.showToast("تم الحفظ"); };
+        let currentActivationId = null;
+        window.openActivationModal = (id) => { currentActivationId = String(id); document.getElementById('activation-user-email').innerText = currentActivationId; document.getElementById('activation-modal').classList.remove('hidden'); };
+        window.confirmActivation = async (months) => { document.getElementById('activation-modal').classList.add('hidden'); const now = new Date(); await updateDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry', currentActivationId), { status: 'active', activationDate: now.toISOString(), expiryDate: new Date(new Date().setMonth(now.getMonth() + months)).toISOString() }); window.showToast("تم التفعيل ✅"); };
+        window.toggleFreeze = async (id, s) => { await updateDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry', String(id)), { status: s === 'frozen' ? 'active' : 'frozen' }); };
+        window.toggleRole = async (id, r) => { await updateDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry', String(id)), { role: r === 'seller' ? 'user' : 'seller' }); };
+        window.del = async (id) => { if (!(await window.showModal('confirm', `حذف (${id})؟`))) return; await deleteDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry', String(id))); allUsers = allUsers.filter(u => String(u.id) !== String(id)); window.filterUsers(); };
+        window.generateTrial = async () => { const tId = `trial_${Math.floor(10000+Math.random()*90000)}@test.com`, now = new Date(); await setDoc(doc(db, 'artifacts', currentAppId, 'public', 'data', 'users_registry', tId), { password: Math.random().toString(36).slice(-6), role: 'user', status: 'active', createdAt: now.toISOString(), activationDate: now.toISOString(), expiryDate: new Date(now.getTime() + 86400000).toISOString() }); window.showToast("تم الإنشاء"); };
+    </script>
+</body>
+</html>
