@@ -182,17 +182,22 @@
                             <i class="fas fa-camera text-sm"></i>
                         </button>
                     </div>
-                    <div id="ws-scanner-panel" class="hidden mt-2 bg-black/60 border border-sky-500/30 rounded-xl p-2.5 space-y-2">
+                    <div id="ws-scanner-panel" class="hidden mt-2 bg-black/80 border border-sky-500/40 rounded-xl p-2.5 space-y-2">
                         <div class="relative overflow-hidden rounded-lg bg-black">
-                            <video id="ws-scanner-video" autoplay playsinline class="w-full h-64 sm:h-72 rounded-lg bg-black object-cover"></video>
-                            <div class="pointer-events-none absolute inset-x-[3%] inset-y-[10%] border-2 border-sky-400 rounded-md shadow-[0_0_0_999px_rgba(0,0,0,0.38)]"></div>
+                            <video id="ws-scanner-video" autoplay playsinline muted class="w-full h-64 sm:h-72 rounded-lg bg-black object-cover"></video>
+                            <div class="pointer-events-none absolute inset-x-[6%] inset-y-[28%] border-2 border-emerald-400 rounded-lg shadow-[0_0_0_999px_rgba(0,0,0,0.52)] overflow-hidden">
+                                <div class="absolute left-0 right-0 h-0.5 bg-red-500 shadow-[0_0_10px_#ef4444]" style="top:50%;"></div>
+                            </div>
                         </div>
                         <canvas id="ws-scanner-canvas" class="hidden"></canvas>
                         <div class="flex items-center justify-between gap-2">
-                            <span id="ws-scanner-status" class="text-[10px] text-slate-300 font-bold">ضع السيريال داخل الإطار الأزرق...</span>
-                            <button type="button" id="ws-scanner-capture" onclick="window.captureWsSerialNow(false)" class="bg-amber-500 hover:bg-amber-400 text-black px-3 py-1 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">
-                                سحب الآن
-                            </button>
+                            <span id="ws-scanner-status" class="text-[10px] text-slate-300 font-bold">وجّه السيريال على الخط الأحمر...</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="ws-scanner-torch" onclick="window.toggleWsTorch()" class="hidden bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer" title="فلاش"><i class="fas fa-bolt"></i></button>
+                                <button type="button" id="ws-scanner-capture" onclick="window.captureWsSerialNow(false)" class="bg-emerald-500 hover:bg-emerald-400 text-black px-3 py-1 rounded-lg text-[11px] font-black cursor-pointer">
+                                    <i class="fas fa-camera ml-1"></i> لقطة وسحب
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -603,46 +608,69 @@
             return '';
         }
 
+        function playScannerBeep() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1480, ctx.currentTime);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+            } catch (e) {}
+            if (navigator.vibrate) {
+                try { navigator.vibrate(90); } catch (e) {}
+            }
+        }
+
         function extractReceiverSerial(rawText) {
-            const upper = String(rawText || '').toUpperCase();
+            const upper = String(rawText || '').toUpperCase().replace(/[^A-Z0-9:\/\-\n\r ]/g, ' ');
             const noisyMac = new Set(['00112233FF00', '000000000000', 'FFFFFFFFFFFF']);
 
-            const scoreToken = (tok) => {
-                if (!tok || noisyMac.has(tok)) return -999;
-                if (/^(?:1506TV|1506[A-Z]*|1507[A-Z]*|2507[A-Z]*|2517[A-Z]*|SENATOR|SUNPLUS|REL6|SVA2|WIFI)$/.test(tok)) return -999;
+            const fixCommonOcr = (tok) => String(tok || '').toUpperCase().trim().replace(/[^A-Z0-9]/g, '');
+
+            const scoreToken = (rawTok) => {
+                const tok = fixCommonOcr(rawTok);
+                if (!tok || tok.length < 8 || tok.length > 18 || noisyMac.has(tok)) return -999;
+                if (/^(?:1506TV|1506[A-Z]*|1507[A-Z]*|2507[A-Z]*|2517[A-Z]*|SENATOR|SUNPLUS|REL6|SVA2|WIFI|HW|SW|MAC|CHIP|MODEL|VERSION|SERIAL|DATE)$/.test(tok)) return -999;
                 if (/^20[1-3]\d{5,}/.test(tok)) return -50;
                 const hasAlpha = /[A-Z]/.test(tok);
                 const hasDigit = /[0-9]/.test(tok);
+                if (!hasDigit) return -100;
                 let score = 0;
-                if (tok.length >= 10 && tok.length <= 16) score += 20;
-                if (hasAlpha && hasDigit) score += 15;
-                if (/^0012/.test(tok)) score += 10;
+                if (tok.length >= 10 && tok.length <= 16) score += 25;
+                if (hasAlpha && hasDigit) score += 20;
+                if (/^0012/.test(tok)) score += 15;
+                if (/^2C/.test(tok)) score += 12;
                 return score;
             };
 
-            const snLines = upper.match(/(?:SN|S\/N|SERIAL|VERSION)\s*[:\-]?\s*([A-Z0-9]{8,16})/g) || [];
+            const snLines = upper.match(/(?:SN|S\/N|S\s*\/\s*N|SERIAL(?:\s*NO)?|VERSION)\s*[:\-]?\s*([A-Z0-9]{8,18})/g) || [];
             for (const line of snLines) {
-                const m = line.match(/(?:SN|S\/N|SERIAL|VERSION)\s*[:\-]?\s*([A-Z0-9]{8,16})/);
-                if (m && scoreToken(m[1]) > 0) return m[1];
+                const m = line.match(/(?:SN|S\/N|S\s*\/\s*N|SERIAL(?:\s*NO)?|VERSION)\s*[:\-]?\s*([A-Z0-9]{8,18})/);
+                if (m && scoreToken(m[1]) > 0) return fixCommonOcr(m[1]);
             }
 
             const lines = upper.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             for (let i = 0; i < lines.length; i++) {
                 if (/\b(?:S\/?N|SERIAL)\b/.test(lines[i])) {
                     const pool = [lines[i], lines[i + 1] || ''].join(' ').replace(/\bV\s*[:\-]?\s*[A-Z0-9]+\b/g, ' ');
-                    const tokens = (pool.match(/\b[A-Z0-9]{8,16}\b/g) || [])
-                        .map(t => ({ t, s: scoreToken(t) }))
+                    const tokens = (pool.match(/\b[A-Z0-9]{8,18}\b/g) || [])
+                        .map(t => ({ t: fixCommonOcr(t), s: scoreToken(t) }))
                         .filter(x => x.s > 0)
                         .sort((a, b) => b.s - a.s);
                     if (tokens.length) return tokens[0].t;
                 }
             }
 
-            const twoC = upper.match(/\b2C([A-Z0-9]{10,14})\b/);
-            if (twoC && scoreToken('2C' + twoC[1]) > 0) return '2C' + twoC[1];
-
-            const candidates = (upper.match(/\b[A-Z0-9]{10,16}\b/g) || [])
-                .map(t => ({ t, s: scoreToken(t) }))
+            const candidates = (upper.match(/\b[A-Z0-9]{10,18}\b/g) || [])
+                .map(t => ({ t: fixCommonOcr(t), s: scoreToken(t) }))
                 .filter(x => x.s > 0)
                 .sort((a, b) => b.s - a.s);
             return candidates.length ? candidates[0].t : '';
@@ -675,15 +703,29 @@
             }
         }
 
+        let wsTorchEnabled = false;
+        window.toggleWsTorch = async () => {
+            if (!wsScannerStream) return;
+            const track = wsScannerStream.getVideoTracks()[0];
+            if (!track) return;
+            try {
+                wsTorchEnabled = !wsTorchEnabled;
+                await track.applyConstraints({ advanced: [{ torch: wsTorchEnabled }] });
+            } catch (e) {}
+        };
+
         function stopWsScannerCamera() {
             if (wsAutoScanTimer) { clearInterval(wsAutoScanTimer); wsAutoScanTimer = null; }
             wsIsScanningFrame = false;
             lastDetectedSerial = '';
             serialConfirmCount = 0;
+            wsTorchEnabled = false;
             if (wsScannerStream) { wsScannerStream.getTracks().forEach(t => t.stop()); wsScannerStream = null; }
             const panel = document.getElementById('ws-scanner-panel');
             const btn = document.getElementById('ws-scan-icon-btn');
+            const torchBtn = document.getElementById('ws-scanner-torch');
             if (panel) panel.classList.add('hidden');
+            if (torchBtn) torchBtn.classList.add('hidden');
             if (btn) btn.innerHTML = '<i class="fas fa-camera text-sm"></i>';
         }
 
@@ -692,18 +734,30 @@
             const video = document.getElementById('ws-scanner-video');
             const status = document.getElementById('ws-scanner-status');
             const btn = document.getElementById('ws-scan-icon-btn');
+            const torchBtn = document.getElementById('ws-scanner-torch');
             if (wsScannerStream) { stopWsScannerCamera(); return; }
             lastDetectedSerial = '';
             serialConfirmCount = 0;
             try {
-                wsScannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                wsScannerStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    }
+                });
                 video.srcObject = wsScannerStream;
+                const track = wsScannerStream.getVideoTracks()[0];
+                if (track && typeof track.getCapabilities === 'function') {
+                    const caps = track.getCapabilities();
+                    if (caps.torch && torchBtn) torchBtn.classList.remove('hidden');
+                }
                 panel.classList.remove('hidden');
                 btn.innerHTML = '<i class="fas fa-xmark text-sm"></i>';
-                status.textContent = 'ضع السيريال داخل الإطار الأزرق...';
+                status.textContent = 'وجّه السيريال على الخط الأحمر...';
                 wsAutoScanTimer = setInterval(() => {
                     if (!wsIsScanningFrame && video.videoWidth > 0) window.captureWsSerialNow(true);
-                }, 900);
+                }, 750);
             } catch (e) {
                 panel.classList.remove('hidden');
                 status.textContent = 'تعذر فتح الكاميرا أو تم رفض الإذن.';
@@ -717,14 +771,14 @@
             if (!video.videoWidth || wsIsScanningFrame) return;
 
             wsIsScanningFrame = true;
-            if (!isAuto) status.textContent = 'جاري سحب السيريال...';
+            if (!isAuto) status.textContent = 'جاري التقاط وسحب السيريال...';
 
             try {
                 const vw = video.videoWidth, vh = video.videoHeight;
-                const sx = Math.floor(vw * 0.03), sy = Math.floor(vh * 0.10);
-                const sw = Math.floor(vw * 0.94), sh = Math.floor(vh * 0.80);
+                const sx = Math.floor(vw * 0.06), sy = Math.floor(vh * 0.28);
+                const sw = Math.floor(vw * 0.88), sh = Math.floor(vh * 0.44);
 
-                canvas.width = Math.min(sw, 640);
+                canvas.width = Math.min(sw, 960);
                 canvas.height = Math.floor((sh / sw) * canvas.width);
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
@@ -744,22 +798,43 @@
 
                 if (!serial && window.Tesseract) {
                     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    for (let i = 0; i < img.data.length; i += 4) {
-                        const gray = Math.round(0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2]);
-                        img.data[i] = img.data[i + 1] = img.data[i + 2] = gray;
+                    const d = img.data;
+                    for (let i = 0; i < d.length; i += 4) {
+                        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                        const val = gray > 135 ? 255 : (gray < 85 ? 0 : gray);
+                        d[i] = d[i + 1] = d[i + 2] = val;
                     }
                     ctx.putImageData(img, 0, 0);
-                    const { data } = await window.Tesseract.recognize(canvas, 'eng');
+                    const { data } = await window.Tesseract.recognize(canvas, 'eng', {
+                        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-/ '
+                    });
                     serial = extractReceiverSerial(data.text);
                     chip = detectReceiverChipset(data.text);
                 }
 
                 if (!serial) {
-                    if (!isAuto) status.textContent = 'لم يتضح السيريال داخل الإطار، قرّب الكاميرا.';
+                    if (!isAuto) status.textContent = 'لم يتضح السيريال، ثبّت اليد واضغط لقطة وسحب.';
                     wsIsScanningFrame = false;
                     return;
                 }
 
+                if (isAuto) {
+                    if (serial === lastDetectedSerial) {
+                        serialConfirmCount++;
+                    } else {
+                        lastDetectedSerial = serial;
+                        serialConfirmCount = 1;
+                        status.textContent = `جاري التأكيد: ${serial}...`;
+                        wsIsScanningFrame = false;
+                        return;
+                    }
+                    if (serialConfirmCount < 2) {
+                        wsIsScanningFrame = false;
+                        return;
+                    }
+                }
+
+                playScannerBeep();
                 stopWsScannerCamera();
 
                 const existing = checkExistingWsSerial(serial);
